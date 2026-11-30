@@ -24,6 +24,9 @@ import type { ILogObj } from 'tslog';
 import { Logger } from 'tslog';
 import { CdrMapper } from '../CdrMapper';
 import { SessionMapper } from '../SessionMapper';
+import { LocationMapper } from '../LocationMapper';
+import { TokensMapper } from '../TokensMapper';
+import { TariffMapper } from '../TariffMapper';
 import type { LocationDTO } from '../../model/DTO/LocationDTO';
 import type { TokenDTO } from '../../model/DTO/TokenDTO';
 import type { LocationsService } from '../../services/LocationsService';
@@ -35,19 +38,38 @@ import type { OcpiGraphqlClient } from '../../graphql';
  */
 describe('CdrMapper.mapTransactionsToCdrs ids', () => {
   const logger = new Logger<ILogObj>({ type: 'hidden' });
+  const graphqlClient = { request: jest.fn() };
   const sessionMapper = new SessionMapper(
     logger,
     {} as LocationsService,
-    {} as OcpiGraphqlClient,
+    graphqlClient as unknown as OcpiGraphqlClient,
   );
   const cdrMapper = new CdrMapper(
     logger,
     {} as LocationsService,
-    {} as OcpiGraphqlClient,
+    graphqlClient as unknown as OcpiGraphqlClient,
     sessionMapper,
   );
 
-  const transaction = (id: number, stationId: string): TransactionDto =>
+  const tariffA = {
+    id: 7,
+    currency: 'EUR',
+    ocpiTariffId: 'FR*ZET*T000007',
+  } as unknown as TariffDto;
+  const tariffB = {
+    id: 8,
+    currency: 'EUR',
+    ocpiTariffId: 'FR*ZET*T000008',
+  } as unknown as TariffDto;
+
+  // Location, token and tariff are inline, as GET_TRANSACTION_FOR_BROADCAST_QUERY returns
+  // them: the mapper's own builders index them, with no GraphQL lookup.
+  const transaction = (
+    id: number,
+    stationId: string,
+    locationId: string,
+    tariff: TariffDto,
+  ): TransactionDto =>
     ({
       id,
       // Same OCPP transactionId on both stations
@@ -63,8 +85,11 @@ describe('CdrMapper.mapTransactionsToCdrs ids', () => {
       updatedAt: '2026-10-29T11:00:00.000Z',
       meterValues: [],
       location: {
+        id: locationId,
         chargingPool: [{ id: stationId, evses: [{ id: 1, evseTypeId: 1 }] }],
       },
+      authorization: { idToken: 'TOKEN' },
+      tariff,
     }) as unknown as TransactionDto;
   const location = (id: string, stationId: string): LocationDTO =>
     ({
@@ -93,48 +118,41 @@ describe('CdrMapper.mapTransactionsToCdrs ids', () => {
       ],
     }) as unknown as LocationDTO;
   const token = { uid: 'TOKEN', type: 'RFID' } as unknown as TokenDTO;
-  const tariff = {
-    id: 7,
-    currency: 'EUR',
-    ocpiTariffId: 'FRZETT003927',
-  } as unknown as TariffDto;
 
-  const transactions = [transaction(9876, 'CS-A'), transaction(9877, 'CS-B')];
-  // Context maps are keyed by the OCPI session id
-  const locations = new Map([
-    ['FR*ZET*R009876', location('LOC-A', 'CS-A')],
-    ['FR*ZET*R009877', location('LOC-B', 'CS-B')],
-  ]);
-  const tariffs = new Map([
-    ['FR*ZET*R009876', tariff],
-    ['FR*ZET*R009877', tariff],
-  ]);
+  const transactions = [
+    transaction(9876, 'CS-A', 'LOC-A', tariffA),
+    transaction(9877, 'CS-B', 'LOC-B', tariffB),
+  ];
 
   beforeEach(() => {
+    // Only the per-object mappers are stubbed. The context maps (locations, tokens, tariffs,
+    // OCPI tariffs) are built by the real BaseTransactionMapper code under test.
     jest
-      .spyOn(sessionMapper, 'getLocationsTokensAndTariffsMapsForTransactions')
-      .mockResolvedValue([
-        locations,
-        new Map([
-          ['FR*ZET*R009876', token],
-          ['FR*ZET*R009877', token],
-        ]),
-        tariffs,
-      ]);
-    jest
-      .spyOn(cdrMapper, 'getLocationDTOsForTransactions')
-      .mockResolvedValue(locations);
-    jest
-      .spyOn(cdrMapper as any, 'getTariffsForTransactions')
-      .mockResolvedValue(tariffs);
-    jest
-      .spyOn(cdrMapper as any, 'getOcpiTariffsForTransactions')
-      .mockResolvedValue(
-        new Map([
-          ['FR*ZET*R009876', { id: 'FRZETT003927' }],
-          ['FR*ZET*R009877', { id: 'FRZETT003927' }],
-        ]),
+      .spyOn(LocationMapper, 'fromGraphql')
+      .mockImplementation((raw) =>
+        location(
+          String(raw.id),
+          (raw as unknown as { chargingPool: Array<{ id: string }> })
+            .chargingPool[0].id,
+        ),
       );
+    jest.spyOn(TokensMapper, 'toDto').mockReturnValue(token);
+    jest.spyOn(TariffMapper, 'mapForSender').mockImplementation(
+      (raw) =>
+        ({
+          id: (raw as { ocpiTariffId: string }).ocpiTariffId,
+        }) as never,
+    );
+    // getOcpiTariffsForTransactions reloads each tariff by id
+    graphqlClient.request.mockImplementation(
+      async (_query: unknown, variables: { id: number }) => ({
+        Tariffs: [variables.id === 7 ? tariffA : tariffB],
+      }),
+    );
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('builds the CDR id from Transactions.id, without the location suffix', async () => {
@@ -162,12 +180,18 @@ describe('CdrMapper.mapTransactionsToCdrs ids', () => {
   });
 
   it('keeps the context of each transaction when two stations send the same transactionId', async () => {
+    // Keyed by the OCPP transactionId ('1' twice), the maps would hold only CS-B's
+    // location and tariff, and both CDRs would get them.
     const cdrs = await cdrMapper.mapTransactionsToCdrs(transactions);
 
     expect(cdrs.map((cdr) => cdr.cdr_location.id)).toEqual(['LOC-A', 'LOC-B']);
     expect(cdrs.map((cdr) => cdr.cdr_location.evse_uid)).toEqual([
       'CS-A::1',
       'CS-B::1',
+    ]);
+    expect(cdrs.map((cdr) => cdr.tariffs?.map((tariff) => tariff.id))).toEqual([
+      ['FR*ZET*T000007'],
+      ['FR*ZET*T000008'],
     ]);
   });
 });
