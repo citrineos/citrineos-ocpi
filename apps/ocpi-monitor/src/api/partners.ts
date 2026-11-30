@@ -1196,7 +1196,9 @@ export async function fetchSentSessionsPage (
       applyCdr(
         {
           id: row.id,
-          sessionId: ocpiSessionId(row.Tenant, row.id) ?? row.transactionId,
+          // Null (shown as "—") when the tenant has no OCPI identity: the backend cannot
+          // build a session id either, so nothing was sent to partners under any id.
+          sessionId: ocpiSessionId(row.Tenant, row.id),
           partner: partnerLabel(
             row.Authorization?.TenantPartner,
             row.Authorization?.RoamingPartner,

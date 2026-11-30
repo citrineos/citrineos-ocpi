@@ -3405,7 +3405,6 @@ export type GetTransactionByIdQueryResult = {
     id: number,
     transactionId?: string | null,
     isActive?: boolean | null,
-    remoteStartId?: number | null,
     authorization?: {
       tenantPartner?: {
         id: number,

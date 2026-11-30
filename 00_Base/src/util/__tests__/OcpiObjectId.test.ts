@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   buildOcpiObjectId,
   getOcpiCdrId,
@@ -115,6 +117,39 @@ describe('getOcpiSessionId / getOcpiCdrId', () => {
     expect(getOcpiSessionId(transaction)).toBe('FR*ZET*R009876');
     expect(getOcpiCdrId(transaction)).toBe('FR*ZET*F009876');
   });
+
+  // Shared with ocpi-monitor (apps/ocpi-monitor/src/api/ocpiSessionId.ts), which rebuilds
+  // these ids to show them: both test suites read the same cases.
+  const sharedCases = (
+    JSON.parse(
+      readFileSync(
+        join(__dirname, '../../../../Tests/fixtures/ocpiSessionIds.json'),
+        'utf8',
+      ),
+    ) as {
+      cases: Array<{
+        countryCode: string;
+        partyId: string;
+        id: number;
+        sessionId: string;
+      }>;
+    }
+  ).cases;
+
+  it.each(sharedCases)(
+    'builds $sessionId (shared with ocpi-monitor) and reads it back',
+    ({ countryCode, partyId, id, sessionId }) => {
+      expect(getOcpiSessionId({ id, tenant: { countryCode, partyId } })).toBe(
+        sessionId,
+      );
+      expect(parseOcpiObjectId(sessionId, OcpiObjectIdType.SESSION)).toEqual({
+        countryCode,
+        partyId,
+        type: OcpiObjectIdType.SESSION,
+        number: id,
+      });
+    },
+  );
 
   it('refuses a transaction without its tenant', () => {
     expect(() => getOcpiSessionId({ id: 9876 })).toThrow(

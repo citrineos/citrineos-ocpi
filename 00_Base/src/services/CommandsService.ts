@@ -317,7 +317,10 @@ export class CommandsService {
           'Token information does not match credentials',
         );
       }
-    } else if (transaction.remoteStartId == null) {
+    } else {
+      // No partner token on the session: it was not started through OCPI by this partner
+      // (e.g. our own app's remote starts). Session ids are sequential, so accepting it
+      // would let any partner of the tenant stop it.
       this.logger.error(
         'Session authorization is not linked to a tenant partner',
         { transactionId: transaction.transactionId },

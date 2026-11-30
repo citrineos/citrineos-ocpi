@@ -165,7 +165,6 @@ export const GET_TRANSACTION_BY_ID_QUERY = gql`
       id
       transactionId
       isActive
-      remoteStartId
       authorization: Authorization {
         tenantPartner: TenantPartner {
           id

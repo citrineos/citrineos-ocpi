@@ -40,7 +40,6 @@ describe('CommandsService STOP_SESSION', () => {
     // The station's own number: what RemoteStop / RequestStopTransaction must carry
     transactionId: '1234',
     isActive: true,
-    remoteStartId: null,
     authorization: {
       tenantPartner: { countryCode: 'FR', partyId: 'EMS' },
     },
@@ -134,6 +133,25 @@ describe('CommandsService STOP_SESSION', () => {
     expect(response.data?.result).toBe(CommandResponseType.UNKNOWN_SESSION);
     expect(executeStopSession).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a token with no partner (our own remote start)', { idToken: 'APP1' }],
+    ['no token at all', null],
+  ])(
+    'rejects a session with %s, even when remotely started',
+    async (_case, authorization) => {
+      request.mockResolvedValue({
+        Transactions: [
+          { ...activeTransaction, remoteStartId: 42, authorization },
+        ],
+      });
+
+      const response = await post('FR*ZET*R009876');
+
+      expect(response.data?.result).toBe(CommandResponseType.REJECTED);
+      expect(executeStopSession).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects a session another partner started', async () => {
     const response = await post('FR*ZET*R009876', {

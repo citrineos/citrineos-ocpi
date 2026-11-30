@@ -2,26 +2,27 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+// Under __tests__ so vue-tsc (and the Docker build, whose context is apps/ocpi-monitor only)
+// skips it: the fixture lives at the repo root, next to the backend's tests.
 import { describe, expect, it } from 'vitest'
-import { ocpiSessionId } from './ocpiSessionId'
+import fixture from '../../../../../Tests/fixtures/ocpiSessionIds.json'
+import { ocpiSessionId } from '../ocpiSessionId'
 
 describe('ocpiSessionId', () => {
-  it('builds the id sent to partners from the tenant and Transactions.id', () => {
-    expect(ocpiSessionId({ countryCode: 'FR', partyId: 'ZET' }, 9876)).toBe(
-      'FR*ZET*R009876',
-    )
-  })
-
-  it('does not truncate ids longer than 6 digits', () => {
-    expect(ocpiSessionId({ countryCode: 'FR', partyId: 'ZET' }, 12_345_678)).toBe(
-      'FR*ZET*R12345678',
-    )
-  })
-
-  it.each([null, undefined, { countryCode: null, partyId: 'ZET' }, { countryCode: 'FR', partyId: null }])(
-    'returns null without a complete tenant (%p)',
-    tenant => {
-      expect(ocpiSessionId(tenant, 9876)).toBeNull()
+  // Same cases as the backend's getOcpiSessionId (00_Base/src/util/OcpiObjectId.ts)
+  it.each(fixture.cases)(
+    'builds $sessionId like the backend',
+    ({ countryCode, partyId, id, sessionId }) => {
+      expect(ocpiSessionId({ countryCode, partyId }, id)).toBe(sessionId)
     },
   )
+
+  it.each([
+    null,
+    undefined,
+    { countryCode: null, partyId: 'ZET' },
+    { countryCode: 'FR', partyId: null },
+  ])('returns null without a complete tenant (%p)', tenant => {
+    expect(ocpiSessionId(tenant, 9876)).toBeNull()
+  })
 })

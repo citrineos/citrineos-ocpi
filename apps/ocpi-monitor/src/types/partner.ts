@@ -291,7 +291,8 @@ export interface HubCdrExportGroup {
 
 export interface RecentSession {
   id: number
-  sessionId: string
+  /** OCPI Session.id as partners know it; null when it cannot be built */
+  sessionId: string | null
   /** country/party of the partner; "X (via HUB)" when relayed through a hub */
   partner: string
   /** token uid used for the session (cdrToken.uid received / Authorization.idToken sent) */

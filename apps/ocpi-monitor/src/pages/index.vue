@@ -258,7 +258,8 @@ SPDX-License-Identifier: Apache-2.0
             @update:options="loadRecentTable(table)"
           >
             <template #item.sessionId="{ item }">
-              <code class="id-code">{{ item.sessionId }}</code>
+              <code v-if="item.sessionId" class="id-code">{{ item.sessionId }}</code>
+              <span v-else>—</span>
             </template>
             <template #item.tokenId="{ item }">
               <code v-if="item.tokenId" class="id-code">{{ item.tokenId }}</code>
