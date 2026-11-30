@@ -122,8 +122,7 @@ jest.mock('@citrineos/ocpi-base', () => {
     SessionBroadcaster,
     CdrBroadcaster,
     OcpiGraphqlClient,
-    GET_TRANSACTION_BY_TRANSACTION_ID_QUERY:
-      'GET_TRANSACTION_BY_TRANSACTION_ID_QUERY',
+    GET_TRANSACTION_FOR_BROADCAST_QUERY: 'GET_TRANSACTION_FOR_BROADCAST_QUERY',
     logDbBroadcast: jest.fn(),
   };
 });
@@ -147,6 +146,7 @@ describe('SessionsModule broadcast wiring', () => {
   } as TransactionDto['tenant'];
 
   const baseTransaction = {
+    id: 501,
     transactionId: 'tx-1',
     tenant,
     isActive: true,
@@ -200,6 +200,33 @@ describe('SessionsModule broadcast wiring', () => {
       );
     });
 
+    it('loads the transaction by Transactions.id, not by the OCPP transactionId', async () => {
+      mockOcpiGraphqlClient.request.mockResolvedValueOnce({
+        Transactions: [baseTransaction],
+      });
+
+      await mod.handleTransactionInsert(
+        makeEvent(baseTransaction, DtoEventType.INSERT),
+      );
+
+      // The OCPP transactionId is only unique per station: another station can reuse 'tx-1'
+      expect(mockOcpiGraphqlClient.request).toHaveBeenCalledWith(
+        'GET_TRANSACTION_FOR_BROADCAST_QUERY',
+        { id: 501 },
+      );
+    });
+
+    it('does not query or broadcast when the event has no id', async () => {
+      const { id: _id, ...withoutId } = baseTransaction;
+
+      await mod.handleTransactionInsert(
+        makeEvent(withoutId as TransactionDto, DtoEventType.INSERT),
+      );
+
+      expect(mockOcpiGraphqlClient.request).not.toHaveBeenCalled();
+      expect(broadcastPutSession).not.toHaveBeenCalled();
+    });
+
     it('does nothing when the transaction cannot be found', async () => {
       mockOcpiGraphqlClient.request.mockResolvedValueOnce({ Transactions: [] });
 
@@ -214,6 +241,7 @@ describe('SessionsModule broadcast wiring', () => {
   describe('handleTransactionUpdate', () => {
     it('broadcasts a PATCH for a chargingState-only update (PENDING -> ACTIVE)', async () => {
       const partial = {
+        id: 501,
         transactionId: 'tx-1',
         tenant,
         chargingState: 'Charging',
@@ -243,6 +271,7 @@ describe('SessionsModule broadcast wiring', () => {
 
     it('skips the broadcast when there is no meter progress, no state change and no end', async () => {
       const partial = {
+        id: 501,
         transactionId: 'tx-1',
         tenant,
       } as Partial<TransactionDto>;
@@ -259,6 +288,7 @@ describe('SessionsModule broadcast wiring', () => {
 
     it('broadcasts a PATCH when meter progress is present', async () => {
       const partial = {
+        id: 501,
         transactionId: 'tx-1',
         tenant,
         totalKwh: 5,
@@ -278,6 +308,7 @@ describe('SessionsModule broadcast wiring', () => {
 
     it('on session end: broadcasts PATCH, then triggers CDR broadcast and clears dedupe', async () => {
       const partial = {
+        id: 501,
         transactionId: 'tx-1',
         tenant,
         isActive: false,
@@ -293,7 +324,9 @@ describe('SessionsModule broadcast wiring', () => {
 
       expect(broadcastPatchSession).toHaveBeenCalledTimes(1);
       expect(broadcastPostCdr).toHaveBeenCalledWith(fullTx);
-      expect(clearDedupe).toHaveBeenCalledWith('tx-1');
+      expect(clearDedupe).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 501, tenant }),
+      );
     });
   });
 });

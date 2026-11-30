@@ -13,7 +13,7 @@
  * mapping (SessionMapper.mapTransactionToSession) only queries Hasura for location/token/tariff
  * when those fields are *missing* from the TransactionDto. This test supplies them inline
  * (mirroring how 03_Modules/Sessions/src/index.ts hands the broadcaster an already-hydrated
- * TransactionDto from GET_TRANSACTION_BY_TRANSACTION_ID_QUERY), so no Location/ChargingStation/
+ * TransactionDto from GET_TRANSACTION_FOR_BROADCAST_QUERY), so no Location/ChargingStation/
  * Evse/Connector/Tariff/Authorization rows need to be seeded in Postgres — same style as
  * TokenBroadcaster.integration.test.ts, which passes a ready-made AuthorizationDto directly.
  *
@@ -94,7 +94,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
 
   beforeEach(async () => {
     await stack.cleanup(['TenantPartners', 'Tenants']);
-    // Every test reuses TX-1: start from a fresh dedupe state (clear() keeps the time of the
+    // Every test reuses session 501: start from a fresh dedupe state (clear() keeps the time of the
     // last snapshot sent for a while, so a reused transaction id would look like a late update)
     const base = Container.get(SessionBroadcaster);
     broadcaster = new SessionBroadcaster(
@@ -232,7 +232,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
       });
 
     const transactionDto = buildTransactionDto();
-    broadcaster.clearSessionBroadcastDedupe(transactionDto.transactionId);
+    broadcaster.clearSessionBroadcastDedupe(transactionDto);
 
     await broadcaster.broadcastPutSession(tenant, transactionDto, partnerId);
 
@@ -267,7 +267,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
     const scope = nock(PARTNER_ORIGIN).put(/.*/).reply(200, {});
 
     const transactionDto = buildTransactionDto();
-    broadcaster.clearSessionBroadcastDedupe(transactionDto.transactionId);
+    broadcaster.clearSessionBroadcastDedupe(transactionDto);
 
     await broadcaster.broadcastPutSession(tenant, transactionDto, undefined);
 
@@ -283,7 +283,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
     const scope = nock(PARTNER_ORIGIN).put(/.*/).reply(200, {});
 
     const transactionDto = buildTransactionDto();
-    broadcaster.clearSessionBroadcastDedupe(transactionDto.transactionId);
+    broadcaster.clearSessionBroadcastDedupe(transactionDto);
 
     await broadcaster.broadcastPutSession(tenant, transactionDto, partnerId);
 
@@ -297,7 +297,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
 
     // The session opening PUT sets the charging period cursor the PATCHes append from
     const openingDto = buildTransactionDto();
-    broadcaster.clearSessionBroadcastDedupe(openingDto.transactionId);
+    broadcaster.clearSessionBroadcastDedupe(openingDto);
     await broadcaster.broadcastPutSession(tenant, openingDto, partnerId);
     expect(openingPutScope.isDone()).toBe(true);
 
@@ -344,7 +344,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
       totalKwh: 8.2,
       updatedAt: '2026-01-01T10:10:00Z',
     });
-    broadcaster.clearSessionBroadcastDedupe(transactionDto.transactionId);
+    broadcaster.clearSessionBroadcastDedupe(transactionDto);
 
     await broadcaster.broadcastPatchSession(tenant, transactionDto, partnerId);
 
@@ -359,7 +359,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
       .put(/\/sessions\/FR\/CPO\/FR\*CPO\*R000501/)
       .reply(200, ok);
     const opening = buildTransactionDto();
-    broadcaster.clearSessionBroadcastDedupe(opening.transactionId);
+    broadcaster.clearSessionBroadcastDedupe(opening);
     await broadcaster.broadcastPutSession(tenant, opening, partnerId);
 
     // HTTP 200 but OCPI 2003: the partner does not have the session
@@ -414,7 +414,7 @@ describe('SessionBroadcaster — outbound OCPI request', () => {
       totalKwh: 8.2,
       updatedAt: '2026-01-01T10:10:00Z',
     });
-    broadcaster.clearSessionBroadcastDedupe(updateDto.transactionId);
+    broadcaster.clearSessionBroadcastDedupe(updateDto);
     await broadcaster.broadcastPatchSession(tenant, updateDto, partnerId);
 
     // The INSERT event comes second with its older snapshot

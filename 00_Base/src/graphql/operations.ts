@@ -3298,12 +3298,12 @@ export type GetTransactionsQueryResult = {
   }>
 };
 
-export type GetTransactionByTransactionIdQueryVariables = Exact<{
-  transactionId: Scalars['String']['input'];
+export type GetTransactionForBroadcastQueryVariables = Exact<{
+  id: Scalars['Int']['input'];
 }>;
 
 
-export type GetTransactionByTransactionIdQueryResult = {
+export type GetTransactionForBroadcastQueryResult = {
   Transactions: Array<{
     id: number,
     stationId?: string | null,

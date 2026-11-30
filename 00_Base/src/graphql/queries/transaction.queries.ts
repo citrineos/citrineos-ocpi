@@ -62,9 +62,11 @@ export const GET_TRANSACTIONS_QUERY = gql`
   }
 `;
 
-export const GET_TRANSACTION_BY_TRANSACTION_ID_QUERY = gql`
-  query GetTransactionByTransactionId($transactionId: String!) {
-    Transactions(where: { transactionId: { _eq: $transactionId } }) {
+// Session broadcast: the full transaction, by primary key. The OCPP transactionId is only
+// unique per station, so looking it up could load another station's row.
+export const GET_TRANSACTION_FOR_BROADCAST_QUERY = gql`
+  query GetTransactionForBroadcast($id: Int!) {
+    Transactions(where: { id: { _eq: $id } }) {
       tenant: Tenant {
         countryCode
         partyId
