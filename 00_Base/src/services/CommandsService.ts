@@ -389,8 +389,8 @@ export class CommandsService {
     if (
       !parsed ||
       tenant?.id == null ||
-      parsed.countryCode !== tenant.countryCode ||
-      parsed.partyId !== tenant.partyId
+      parsed.countryCode !== tenant.countryCode?.toUpperCase() ||
+      parsed.partyId !== tenant.partyId?.toUpperCase()
     ) {
       return undefined;
     }

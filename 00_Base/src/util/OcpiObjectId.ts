@@ -56,7 +56,8 @@ export function parseOcpiObjectId(
   id: string,
   type: OcpiObjectIdType,
 ): ParsedOcpiObjectId | undefined {
-  const match = OCPI_OBJECT_ID_PATTERN.exec(id);
+  // OCPI ids are CiString: read them case-insensitively (we always build them uppercase)
+  const match = OCPI_OBJECT_ID_PATTERN.exec(id.toUpperCase());
   if (!match || match[3] !== type) {
     return undefined;
   }

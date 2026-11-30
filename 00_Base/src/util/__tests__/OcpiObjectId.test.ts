@@ -75,6 +75,17 @@ describe('parseOcpiObjectId', () => {
     ).toBe(42);
   });
 
+  it('reads ids case-insensitively (OCPI CiString)', () => {
+    expect(
+      parseOcpiObjectId('fr*zet*r009876', OcpiObjectIdType.SESSION),
+    ).toEqual({
+      countryCode: 'FR',
+      partyId: 'ZET',
+      type: OcpiObjectIdType.SESSION,
+      number: 9876,
+    });
+  });
+
   it.each([
     // Old session id: the station's OCPP transactionId
     '1234',
@@ -85,7 +96,6 @@ describe('parseOcpiObjectId', () => {
     'FR*ZET*F009876',
     'FR*ZET*R',
     'FR*ZET*R00A876',
-    'fr*zet*R009876',
     ' FR*ZET*R009876',
     // Above a Postgres integer: cannot be a Transactions.id
     'FR*ZET*R2147483648',

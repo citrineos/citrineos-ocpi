@@ -88,6 +88,16 @@ describe('CommandsService STOP_SESSION', () => {
     });
   });
 
+  it('accepts a lowercase session id (session_id is a CiString)', async () => {
+    const response = await post('fr*zet*r009876');
+
+    expect(response.data?.result).toBe(CommandResponseType.ACCEPTED);
+    expect(request).toHaveBeenCalledWith('GET_TRANSACTION_BY_ID_QUERY', {
+      id: 9876,
+      tenantId: 1,
+    });
+  });
+
   it("stops the station's OCPP transaction, not the OCPI session id", async () => {
     await post('FR*ZET*R009876');
 
