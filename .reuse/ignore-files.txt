@@ -82,3 +82,4 @@ apps/ocpi-monitor/tsconfig.app.json
 apps/ocpi-monitor/tsconfig.json
 apps/ocpi-monitor/tsconfig.node.json
 Tests/helpers/testImages.json
+Tests/fixtures/ocpiSessionIds.json

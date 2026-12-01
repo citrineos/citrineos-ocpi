@@ -15,6 +15,7 @@ import { WrongClientAccessException } from '../../exception/WrongClientAccessExc
 import { InvalidParamException } from '../../exception/InvalidParamException.js';
 import { UnsuccessfulRequestException } from '../../exception/UnsuccessfulRequestException.js';
 import { NotFoundException } from '../../exception/NotFoundException.js';
+import { InternalServerException } from '../../exception/InternalServerException.js';
 import { ContentType } from '../ContentType.js';
 
 class HttpExceptionBody {
@@ -93,6 +94,12 @@ export class HttpExceptionHandler implements KoaMiddlewareInterface {
             break;
           case 'SequelizeUniqueConstraintError':
             context.status = HttpStatus.BAD_REQUEST;
+            context.body = JSON.stringify(
+              new HttpExceptionBody((err as any).message),
+            );
+            break;
+          case InternalServerException.name:
+            context.status = HttpStatus.INTERNAL_SERVER_ERROR;
             context.body = JSON.stringify(
               new HttpExceptionBody((err as any).message),
             );

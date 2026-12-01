@@ -3298,12 +3298,12 @@ export type GetTransactionsQueryResult = {
   }>
 };
 
-export type GetTransactionByTransactionIdQueryVariables = Exact<{
-  transactionId: Scalars['String']['input'];
+export type GetTransactionForBroadcastQueryVariables = Exact<{
+  id: Scalars['Int']['input'];
 }>;
 
 
-export type GetTransactionByTransactionIdQueryResult = {
+export type GetTransactionForBroadcastQueryResult = {
   Transactions: Array<{
     id: number,
     stationId?: string | null,
@@ -3391,5 +3391,36 @@ export type GetTransactionByTransactionIdQueryResult = {
       timestamp?: any | null,
       sampledValue?: any | null
     }>
+  }>
+};
+
+export type GetTransactionByIdQueryVariables = Exact<{
+  id: Scalars['Int']['input'];
+  tenantId: Scalars['Int']['input'];
+}>;
+
+
+export type GetTransactionByIdQueryResult = {
+  Transactions: Array<{
+    id: number,
+    transactionId?: string | null,
+    isActive?: boolean | null,
+    authorization?: {
+      tenantPartner?: {
+        id: number,
+        countryCode?: string | null,
+        partyId?: string | null
+      } | null,
+      roamingPartner?: {
+        id: number,
+        countryCode?: string | null,
+        partyId?: string | null
+      } | null
+    } | null,
+    chargingStation?: {
+      id: string,
+      isOnline?: boolean | null,
+      protocol?: string | null
+    } | null
   }>
 };

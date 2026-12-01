@@ -90,6 +90,14 @@ export { Role } from './model/Role.js';
 export { ImageCategory } from './model/ImageCategory.js';
 export { ImageType } from './model/ImageType.js';
 export { CountryCode } from './util/Util.js';
+export {
+  OcpiObjectIdType,
+  buildOcpiObjectId,
+  parseOcpiObjectId,
+  getOcpiSessionId,
+  getOcpiCdrId,
+} from './util/OcpiObjectId.js';
+export type { ParsedOcpiObjectId } from './util/OcpiObjectId.js';
 export { KoaServer } from './util/KoaServer.js';
 export { InterfaceRole } from './model/InterfaceRole.js';
 export { AlreadyRegisteredException } from './exception/AlreadyRegisteredException.js';
@@ -320,6 +328,7 @@ export { VersionNumberParam } from './util/decorators/VersionNumberParam.js';
 export { EnumParam } from './util/decorators/EnumParam.js';
 export { OcpiExceptionHandler } from './util/middleware/OcpiExceptionHandler.js';
 export { InvalidParamException } from './exception/InvalidParamException.js';
+export { InternalServerException } from './exception/InternalServerException.js';
 export { MissingParamException } from './exception/MissingParamException.js';
 export { UnknownTokenException } from './exception/UnknownTokenException.js';
 export { WrongClientAccessException } from './exception/WrongClientAccessException.js';

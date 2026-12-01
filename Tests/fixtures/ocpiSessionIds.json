@@ -1,0 +1,47 @@
+{
+  "description": "OCPI Session.id built from a tenant and Transactions.id. Shared by 00_Base/src/util/__tests__/OcpiObjectId.test.ts and apps/ocpi-monitor/src/api/__tests__/ocpiSessionId.test.ts, so the two implementations cannot drift apart.",
+  "cases": [
+    {
+      "countryCode": "FR",
+      "partyId": "ZET",
+      "id": 9876,
+      "sessionId": "FR*ZET*R009876"
+    },
+    {
+      "countryCode": "FR",
+      "partyId": "ZET",
+      "id": 1,
+      "sessionId": "FR*ZET*R000001"
+    },
+    {
+      "countryCode": "FR",
+      "partyId": "ZET",
+      "id": 0,
+      "sessionId": "FR*ZET*R000000"
+    },
+    {
+      "countryCode": "FR",
+      "partyId": "ZET",
+      "id": 123456,
+      "sessionId": "FR*ZET*R123456"
+    },
+    {
+      "countryCode": "FR",
+      "partyId": "ZET",
+      "id": 12345678,
+      "sessionId": "FR*ZET*R12345678"
+    },
+    {
+      "countryCode": "BE",
+      "partyId": "A1B",
+      "id": 2147483647,
+      "sessionId": "BE*A1B*R2147483647"
+    },
+    {
+      "countryCode": "fr",
+      "partyId": "zet",
+      "id": 42,
+      "sessionId": "FR*ZET*R000042"
+    }
+  ]
+}
