@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { InvalidParamException } from '../../exception/InvalidParamException';
 import {
   buildOcpiObjectId,
   getOcpiCdrId,
@@ -46,6 +47,27 @@ describe('buildOcpiObjectId', () => {
       expect(() =>
         buildOcpiObjectId(countryCode, partyId, OcpiObjectIdType.SESSION, 1),
       ).toThrow('missing country code or party id');
+    },
+  );
+
+  it('builds an uppercase prefix from a lowercase tenant', () => {
+    expect(buildOcpiObjectId('fr', 'zet', OcpiObjectIdType.SESSION, 42)).toBe(
+      'FR*ZET*R000042',
+    );
+  });
+
+  it.each([
+    ['FRA', 'ZET'],
+    ['FR', 'ZE'],
+    ['FR', 'ZETR'],
+    ['F*', 'ZET'],
+    ['FR', 'Z-T'],
+  ])(
+    'refuses a prefix parseOcpiObjectId could not read back (country %p, party %p)',
+    (countryCode, partyId) => {
+      expect(() =>
+        buildOcpiObjectId(countryCode, partyId, OcpiObjectIdType.SESSION, 1),
+      ).toThrow(InvalidParamException);
     },
   );
 
@@ -143,8 +165,8 @@ describe('getOcpiSessionId / getOcpiCdrId', () => {
         sessionId,
       );
       expect(parseOcpiObjectId(sessionId, OcpiObjectIdType.SESSION)).toEqual({
-        countryCode,
-        partyId,
+        countryCode: countryCode.toUpperCase(),
+        partyId: partyId.toUpperCase(),
         type: OcpiObjectIdType.SESSION,
         number: id,
       });

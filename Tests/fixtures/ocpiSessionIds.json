@@ -36,6 +36,12 @@
       "partyId": "A1B",
       "id": 2147483647,
       "sessionId": "BE*A1B*R2147483647"
+    },
+    {
+      "countryCode": "fr",
+      "partyId": "zet",
+      "id": 42,
+      "sessionId": "FR*ZET*R000042"
     }
   ]
 }

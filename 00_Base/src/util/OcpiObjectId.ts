@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { InvalidParamException } from '../exception/InvalidParamException.js';
+
 /**
  * Ids of the OCPI objects we emit as CPO: {country_code}*{party_id}*{type letter}{number},
  * e.g. FR*ZET*R009876 (page "Format des identifiants Zetra"). The prefix is the tenant's,
@@ -21,6 +23,8 @@ const MAX_DB_ID = 2_147_483_647;
 
 const OCPI_OBJECT_ID_PATTERN = /^([A-Z]{2})\*([A-Z0-9]{3})\*([A-Z])(\d+)$/;
 
+const OCPI_OBJECT_ID_PREFIX_PATTERN = /^[A-Z]{2}\*[A-Z0-9]{3}$/;
+
 export interface ParsedOcpiObjectId {
   countryCode: string;
   partyId: string;
@@ -35,17 +39,24 @@ export function buildOcpiObjectId(
   number: number | null | undefined,
 ): string {
   if (!countryCode || !partyId) {
-    throw new Error(
+    throw new InvalidParamException(
       `Cannot build ${type} id ${number}: missing country code or party id`,
     );
   }
+  // Must match what parseOcpiObjectId accepts, or STOP_SESSION could never find the session
+  const prefix = `${countryCode}*${partyId}`.toUpperCase();
+  if (!OCPI_OBJECT_ID_PREFIX_PATTERN.test(prefix)) {
+    throw new InvalidParamException(
+      `Cannot build ${type} id ${number}: malformed country code or party id ${prefix}`,
+    );
+  }
   if (number == null || !Number.isSafeInteger(number) || number < 0) {
-    throw new Error(
-      `Cannot build ${type} id for ${countryCode}*${partyId}: invalid number ${number}`,
+    throw new InvalidParamException(
+      `Cannot build ${type} id for ${prefix}: invalid number ${number}`,
     );
   }
   const digits = String(number).padStart(OCPI_OBJECT_ID_MIN_DIGITS, '0');
-  return `${countryCode}*${partyId}*${type}${digits}`;
+  return `${prefix}*${type}${digits}`;
 }
 
 /**

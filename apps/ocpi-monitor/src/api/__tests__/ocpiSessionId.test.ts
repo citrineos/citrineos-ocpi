@@ -22,7 +22,9 @@ describe('ocpiSessionId', () => {
     undefined,
     { countryCode: null, partyId: 'ZET' },
     { countryCode: 'FR', partyId: null },
-  ])('returns null without a complete tenant (%p)', tenant => {
+    { countryCode: 'FRA', partyId: 'ZET' },
+    { countryCode: 'FR', partyId: 'ZETR' },
+  ])('returns null without a complete and well-formed tenant (%p)', tenant => {
     expect(ocpiSessionId(tenant, 9876)).toBeNull()
   })
 })
