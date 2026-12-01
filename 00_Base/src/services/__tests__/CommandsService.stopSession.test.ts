@@ -140,25 +140,35 @@ describe('CommandsService STOP_SESSION', () => {
       { idToken: 'APP1' },
     ],
     ['no token at all', null],
-  ])('rejects a session with %s', async (_case, authorization) => {
-    request.mockResolvedValue({
-      Transactions: [{ ...activeTransaction, authorization }],
-    });
+  ])(
+    'answers a session with %s like an unknown one',
+    async (_case, authorization) => {
+      request.mockResolvedValue({
+        Transactions: [{ ...activeTransaction, authorization }],
+      });
 
-    const response = await post('FR*ZET*R009876');
+      const response = await post('FR*ZET*R009876');
 
-    expect(response.data?.result).toBe(CommandResponseType.REJECTED);
-    expect(executeStopSession).not.toHaveBeenCalled();
-  });
+      expect(response).toEqual(await unknownSessionResponse());
+      expect(executeStopSession).not.toHaveBeenCalled();
+    },
+  );
 
-  it('rejects a session another partner started', async () => {
+  it('answers a session another partner started like an unknown one', async () => {
     const response = await post('FR*ZET*R009876', {
       ...tenantPartner,
       countryCode: 'DE',
       partyId: 'OTH',
     });
 
-    expect(response.data?.result).toBe(CommandResponseType.REJECTED);
+    expect(response).toEqual(await unknownSessionResponse());
     expect(executeStopSession).not.toHaveBeenCalled();
   });
+
+  // The whole response, status code included, so a partner cannot tell the cases apart
+  const unknownSessionResponse = async () => {
+    request.mockResolvedValueOnce({ Transactions: [] });
+    const response = await post('FR*ZET*R009999');
+    return { ...response, timestamp: expect.anything() };
+  };
 });

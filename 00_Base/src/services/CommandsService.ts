@@ -291,47 +291,30 @@ export class CommandsService {
       this.logger.error('Unknown session', {
         sessionId: stopSession.session_id,
       });
-      return ResponseGenerator.buildGenericSuccessResponse(
-        {
-          result: CommandResponseType.UNKNOWN_SESSION,
-          timeout: this.config.commands.timeout,
-        },
-        'Session not found',
-      );
+      return this.buildSessionNotFoundResponse();
     }
     const sessionTokenOwner = getTokenOwnerFromAuthorization(
       transaction.authorization ?? {},
     );
     const requestingPartner = roamingPartner ?? tenantPartner;
-    if (sessionTokenOwner) {
-      if (
-        requestingPartner.countryCode !== sessionTokenOwner.countryCode ||
-        requestingPartner.partyId !== sessionTokenOwner.partyId
-      ) {
-        this.logger.error('Token information does not match credentials');
-        return ResponseGenerator.buildInvalidOrMissingParametersResponse(
-          {
-            result: CommandResponseType.REJECTED,
-            timeout: this.config.commands.timeout,
-          },
-          'Token information does not match credentials',
-        );
-      }
-    } else {
-      // No partner token on the session: it was not started through OCPI by this partner
-      // (e.g. our own app's remote starts). Session ids are sequential, so accepting it
-      // would let any partner of the tenant stop it.
+    // Another partner's session gets the same answer as an unknown id: session ids are
+    // sequential, so a distinct answer would tell a prober which sessions are roaming or app.
+    if (!sessionTokenOwner) {
+      // No partner token: not started through OCPI (e.g. our own app's remote starts)
       this.logger.error(
         'Session authorization is not linked to a tenant partner',
         { transactionId: transaction.transactionId },
       );
-      return ResponseGenerator.buildGenericSuccessResponse(
-        {
-          result: CommandResponseType.REJECTED,
-          timeout: this.config.commands.timeout,
-        },
-        'Token information does not match credentials',
-      );
+      return this.buildSessionNotFoundResponse();
+    }
+    if (
+      requestingPartner.countryCode !== sessionTokenOwner.countryCode ||
+      requestingPartner.partyId !== sessionTokenOwner.partyId
+    ) {
+      this.logger.error('Token information does not match credentials', {
+        transactionId: transaction.transactionId,
+      });
+      return this.buildSessionNotFoundResponse();
     }
     if (!transaction.isActive) {
       this.logger.error('Stop session transaction is not active', {
@@ -375,6 +358,16 @@ export class CommandsService {
       result: CommandResponseType.ACCEPTED,
       timeout: this.config.commands.timeout,
     });
+  }
+
+  private buildSessionNotFoundResponse(): OcpiCommandResponse {
+    return ResponseGenerator.buildGenericSuccessResponse(
+      {
+        result: CommandResponseType.UNKNOWN_SESSION,
+        timeout: this.config.commands.timeout,
+      },
+      'Session not found',
+    );
   }
 
   /**
