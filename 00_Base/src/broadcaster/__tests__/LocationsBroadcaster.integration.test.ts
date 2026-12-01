@@ -167,27 +167,31 @@ describe('LocationsBroadcaster — outbound OCPI request', () => {
     let seenGireve: { path: string; body: any } | undefined;
 
     const normalScope = nock(PARTNER_ORIGIN)
-      .patch(/\/ocpi\/emsp\/2\.2\.1\/locations\/FR\/CPO\/LOC1\/ST-1::3/)
+      .patch(
+        /\/ocpi\/emsp\/2\.2\.1\/locations\/FR\/CPO\/FR\*ZET\*P000042\/ST-1::3/,
+      )
       .reply(200, function (uri, body) {
         seenNormal = { path: uri, body };
         return { status_code: 1000, timestamp: '2026-01-01T10:00:01Z' };
       });
     const gireveScope = nock(GIREVE_ORIGIN)
-      .patch(/\/ocpi\/emsp\/2\.2\.1\/locations\/FR\/CPO\/LOC1\/ST-1::3/)
+      .patch(
+        /\/ocpi\/emsp\/2\.2\.1\/locations\/FR\/CPO\/FR\*ZET\*P000042\/ST-1::3/,
+      )
       .reply(200, function (uri, body) {
         seenGireve = { path: uri, body };
         return { status_code: 1000, timestamp: '2026-01-01T10:00:01Z' };
       });
 
     const evseDto = { stationId: 'ST-1', evseTypeId: 3, id: 1 } as any;
-    const chargingStationDto = { locationId: 'LOC1' } as any;
+    const locationOcpiId = 'FR*ZET*P000042';
     const lastUpdated = new Date('2026-01-01T10:05:00Z');
 
     await broadcaster.broadcastPatchEvseStatus(
       tenant,
       evseDto,
       lastUpdated,
-      chargingStationDto,
+      locationOcpiId,
       'AVAILABLE' as any,
     );
 
@@ -208,13 +212,13 @@ describe('LocationsBroadcaster — outbound OCPI request', () => {
     const gireveScope = nock(GIREVE_ORIGIN).patch(/.*/).reply(200, {});
 
     const evseDto = { stationId: 'ST-1', evseTypeId: 3, id: 1 } as any;
-    const chargingStationDto = { locationId: 'LOC1' } as any;
+    const locationOcpiId = 'FR*ZET*P000042';
 
     await broadcaster.broadcastPatchEvseStatus(
       tenant,
       evseDto,
       new Date(),
-      chargingStationDto,
+      locationOcpiId,
       'AVAILABLE' as any,
     );
 
