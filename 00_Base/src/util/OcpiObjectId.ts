@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { InvalidParamException } from '../exception/InvalidParamException.js';
+import { InternalServerException } from '../exception/InternalServerException.js';
 
 /**
  * Ids of the OCPI objects we emit as CPO: {country_code}*{party_id}*{type letter}{number},
@@ -39,19 +39,19 @@ export function buildOcpiObjectId(
   number: number | null | undefined,
 ): string {
   if (!countryCode || !partyId) {
-    throw new InvalidParamException(
+    throw new InternalServerException(
       `Cannot build ${type} id ${number}: missing country code or party id`,
     );
   }
   // Must match what parseOcpiObjectId accepts, or STOP_SESSION could never find the session
   const prefix = `${countryCode}*${partyId}`.toUpperCase();
   if (!OCPI_OBJECT_ID_PREFIX_PATTERN.test(prefix)) {
-    throw new InvalidParamException(
+    throw new InternalServerException(
       `Cannot build ${type} id ${number}: malformed country code or party id ${prefix}`,
     );
   }
   if (number == null || !Number.isSafeInteger(number) || number < 0) {
-    throw new InvalidParamException(
+    throw new InternalServerException(
       `Cannot build ${type} id for ${prefix}: invalid number ${number}`,
     );
   }

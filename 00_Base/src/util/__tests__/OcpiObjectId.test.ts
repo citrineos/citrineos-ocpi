@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { InvalidParamException } from '../../exception/InvalidParamException';
+import { InternalServerException } from '../../exception/InternalServerException';
 import {
   buildOcpiObjectId,
   getOcpiCdrId,
@@ -67,7 +67,7 @@ describe('buildOcpiObjectId', () => {
     (countryCode, partyId) => {
       expect(() =>
         buildOcpiObjectId(countryCode, partyId, OcpiObjectIdType.SESSION, 1),
-      ).toThrow(InvalidParamException);
+      ).toThrow(InternalServerException);
     },
   );
 

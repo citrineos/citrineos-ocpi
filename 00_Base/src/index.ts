@@ -328,6 +328,7 @@ export { VersionNumberParam } from './util/decorators/VersionNumberParam.js';
 export { EnumParam } from './util/decorators/EnumParam.js';
 export { OcpiExceptionHandler } from './util/middleware/OcpiExceptionHandler.js';
 export { InvalidParamException } from './exception/InvalidParamException.js';
+export { InternalServerException } from './exception/InternalServerException.js';
 export { MissingParamException } from './exception/MissingParamException.js';
 export { UnknownTokenException } from './exception/UnknownTokenException.js';
 export { WrongClientAccessException } from './exception/WrongClientAccessException.js';
