@@ -21,7 +21,6 @@ import { Logger } from 'tslog';
 import type { CdrDimension } from '../model/CdrDimension.js';
 import type { TokenDTO } from '../model/DTO/TokenDTO.js';
 import { BaseTransactionMapper } from './BaseTransactionMapper.js';
-import { TariffMapper, type TariffMapInput } from './TariffMapper.js';
 import { LocationsService } from '../services/LocationsService.js';
 import type { LocationDTO } from '../model/DTO/LocationDTO.js';
 import { UID_FORMAT } from '../model/DTO/EvseDTO.js';
@@ -206,8 +205,8 @@ export class SessionMapper extends BaseTransactionMapper {
     transaction: TransactionDto,
     sentUntil: Date,
   ): Promise<Partial<Session>> {
-    const [, , tariffMap] =
-      await this.getLocationsTokensAndTariffsMapsForTransactions([transaction]);
+    // Only the tariff is needed: mapping the location could fail on an unrelated connector.
+    const tariffMap = await this.getTariffsForTransactions([transaction]);
     const sessionId = getOcpiSessionId(transaction);
     const tariff = tariffMap.get(sessionId);
     if (!tariff) {
@@ -217,7 +216,7 @@ export class SessionMapper extends BaseTransactionMapper {
     }
     const periods = this.getTimedChargingPeriods(
       transaction.meterValues ?? [],
-      TariffMapper.ocpiTariffId(tariff as TariffMapInput),
+      tariff.ocpiTariffId ?? undefined,
       this.getSessionStart(transaction),
       this.getSessionEnd(transaction),
     )
@@ -316,7 +315,7 @@ export class SessionMapper extends BaseTransactionMapper {
     if (transaction.meterValues && tariff) {
       session.charging_periods = this.getChargingPeriods(
         transaction.meterValues,
-        TariffMapper.ocpiTariffId(tariff as TariffMapInput),
+        tariff.ocpiTariffId ?? undefined,
         this.getSessionStart(transaction),
         this.getSessionEnd(transaction),
       );
@@ -424,7 +423,7 @@ export class SessionMapper extends BaseTransactionMapper {
       currency: tariff.currency,
       charging_periods: this.getChargingPeriods(
         transaction.meterValues,
-        String(tariff?.ocpiTariffId),
+        tariff.ocpiTariffId ?? undefined,
         this.getSessionStart(transaction),
         this.getSessionEnd(transaction),
       ),
@@ -523,7 +522,8 @@ export class SessionMapper extends BaseTransactionMapper {
    */
   public getChargingPeriods(
     meterValues: MeterValueDto[] = [],
-    tariffId: string,
+    // Optional in OCPI: left out for a tariff with no OCPI id rather than sent as "null".
+    tariffId: string | undefined,
     sessionStart?: SessionStart,
     sessionEnd?: SessionEnd,
   ): ChargingPeriod[] {
@@ -556,7 +556,8 @@ export class SessionMapper extends BaseTransactionMapper {
    */
   private getTimedChargingPeriods(
     meterValues: MeterValueDto[] = [],
-    tariffId: string,
+    // Optional in OCPI: left out for a tariff with no OCPI id rather than sent as "null".
+    tariffId: string | undefined,
     sessionStart?: SessionStart,
     sessionEnd?: SessionEnd,
   ): TimedChargingPeriod[] {

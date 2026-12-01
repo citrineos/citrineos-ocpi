@@ -12,6 +12,7 @@ import type {
 import {
   AbstractDtoModule,
   AsDtoEventHandler,
+  ConnectorMapper,
   DtoEventObjectType,
   DtoEventType,
   EvseMapper,
@@ -22,7 +23,6 @@ import {
   OcpiGraphqlClient,
   OcpiModule,
   RabbitMqDtoReceiver,
-  TariffMapper,
 } from '@citrineos/ocpi-base';
 import type { ILogObj } from 'tslog';
 import { Logger } from 'tslog';
@@ -421,8 +421,9 @@ export class LocationsModule extends AbstractDtoModule implements OcpiModule {
 
     const tenant = payload.tenant;
     const locationId = row.ChargingStation!.locationId!;
+    // Tariffs with no OCPI id are left out (and logged): the valid ones still reach partners.
     const tariffIds =
-      row.tariffs?.map((t) => TariffMapper.ocpiTariffId(t.Tariff)) ??
+      ConnectorMapper.publishedTariffIds(row.id, row.tariffs) ??
       payload.tariff_ids ??
       [];
 

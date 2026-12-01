@@ -178,11 +178,29 @@ describe('ConnectorMapper.fromGraphql tariff_ids', () => {
     expect(mapped?.tariff_ids).toEqual(['FR*ZET*T000012', 'FRZETT000005']);
   });
 
-  it('fails loudly on a linked tariff with no OCPI id instead of sending its numeric id', () => {
-    expect(() =>
-      ConnectorMapper.fromGraphql(
-        connector([{ tariffId: 12, Tariff: { id: 12, ocpiTariffId: null } }]),
-      ),
-    ).toThrow(/Tariff 12 has no ocpiTariffId/);
+  // A tariff with no OCPI id was never published: listing it would point at nothing, and
+  // throwing would fail every caller mapping the location (sessions, CDRs).
+  it('leaves out and logs a linked tariff with no OCPI id, never sending its numeric id', () => {
+    const logger = new Logger({ type: 'hidden' });
+    const error = jest.spyOn(logger, 'error');
+    Container.set(Logger, logger);
+
+    const mapped = ConnectorMapper.fromGraphql(
+      connector([
+        { tariffId: 12, Tariff: { id: 12, ocpiTariffId: null } },
+        { tariffId: 5, Tariff: { id: 5, ocpiTariffId: 'FR*ZET*T000005' } },
+      ]),
+    );
+
+    expect(mapped?.tariff_ids).toEqual(['FR*ZET*T000005']);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringMatching(/Connector 57: tariff 12 has no ocpiTariffId/),
+    );
+  });
+
+  it('sends no tariff_ids when the connector has no tariff links', () => {
+    expect(
+      ConnectorMapper.fromGraphql(connector(undefined as any))?.tariff_ids,
+    ).toBeUndefined();
   });
 });
