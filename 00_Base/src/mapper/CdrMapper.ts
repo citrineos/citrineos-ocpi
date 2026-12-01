@@ -90,7 +90,7 @@ export class CdrMapper extends BaseTransactionMapper {
             session,
             sessionIdToLocationMap.get(session.id)!,
             sessionIdToTariffMap.get(session.id)!,
-            sessionIdToOcpiTariffMap.get(session.id)!,
+            sessionIdToOcpiTariffMap.get(session.id),
             sessionIdToCdrIdMap.get(session.id)!,
           ),
         ),
@@ -101,7 +101,8 @@ export class CdrMapper extends BaseTransactionMapper {
     session: Session,
     location: LocationDTO,
     tariff: TariffDto,
-    ocpiTariff: OcpiTariff,
+    // Absent for a tariff not found or never published (no OCPI id)
+    ocpiTariff: OcpiTariff | undefined,
     cdrId: string,
   ): Promise<CdrDTO> {
     return {
@@ -117,7 +118,7 @@ export class CdrMapper extends BaseTransactionMapper {
       cdr_location: await this.createCdrLocation(location, session),
       meter_id: session.meter_id,
       currency: session.currency,
-      tariffs: [ocpiTariff],
+      tariffs: ocpiTariff ? [ocpiTariff] : undefined,
       charging_periods:
         this.formatChargingPeriodsCdr(session.charging_periods ?? []) || [],
       signed_data: await this.getSignedData(session),

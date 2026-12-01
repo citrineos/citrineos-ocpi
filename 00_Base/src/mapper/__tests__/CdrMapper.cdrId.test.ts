@@ -179,6 +179,40 @@ describe('CdrMapper.mapTransactionsToCdrs ids', () => {
     );
   });
 
+  // TECH-2908: a tariff never published cannot be embedded, but the CDR (billing) must still go.
+  it('sends the CDR without tariffs, and logs it, when its tariff has no OCPI id', async () => {
+    const unpublished = {
+      ...tariffB,
+      ocpiTariffId: null,
+    } as unknown as TariffDto;
+    graphqlClient.request.mockImplementation(
+      async (_query: unknown, variables: { id: number }) => ({
+        Tariffs: [variables.id === 7 ? tariffA : unpublished],
+      }),
+    );
+    const error = jest.spyOn(logger, 'error');
+
+    const cdrs = await cdrMapper.mapTransactionsToCdrs([
+      transaction(9876, 'CS-A', 'LOC-A', tariffA),
+      transaction(9877, 'CS-B', 'LOC-B', unpublished),
+    ]);
+
+    expect(cdrs.map((cdr) => cdr.id)).toEqual([
+      'FR*ZET*F009876',
+      'FR*ZET*F009877',
+    ]);
+    expect(cdrs.map((cdr) => cdr.tariffs?.map((tariff) => tariff.id))).toEqual([
+      ['FR*ZET*T000007'],
+      undefined,
+    ]);
+    expect(TariffMapper.mapForSender).not.toHaveBeenCalledWith(unpublished);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /Session FR\*ZET\*R009877: tariff 8 has no ocpiTariffId/,
+      ),
+    );
+  });
+
   it('keeps the context of each transaction when two stations send the same transactionId', async () => {
     // Keyed by the OCPP transactionId ('1' twice), the maps would hold only CS-B's
     // location and tariff, and both CDRs would get them.

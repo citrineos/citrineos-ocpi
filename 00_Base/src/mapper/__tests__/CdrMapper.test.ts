@@ -126,6 +126,18 @@ describe('CdrMapper.mapSessionToCDR', () => {
     expect(cdr.total_time).toBe(roundOcpiNumber(periodTime));
   });
 
+  it('leaves tariffs out, rather than sending [undefined], when there is no OCPI tariff', async () => {
+    const cdr = await cdrMapper['mapSessionToCDR'](
+      session(),
+      location(),
+      {} as any,
+      undefined,
+      'FR*ZET*F000001',
+    );
+
+    expect(cdr.tariffs).toBeUndefined();
+  });
+
   it('warns when cdr_location misses a field OCPI requires', async () => {
     await toCdr(session(), location({ format: undefined }));
 

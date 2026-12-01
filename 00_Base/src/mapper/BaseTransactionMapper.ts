@@ -152,12 +152,19 @@ export abstract class BaseTransactionMapper {
           // const tariff = result.Tariffs[0] as TariffDto;
           const tariff = result.Tariffs[0] as unknown as TariffDto;
 
-          if (tariff) {
-            sessionIdToOcpiTariffMap.set(
-              session.id,
-              TariffMapper.mapForSender(tariff),
+          if (!tariff) return;
+          // Never published, so it cannot be embedded: the CDR goes without `tariffs`
+          // (optional in OCPI) rather than not at all.
+          if (!tariff.ocpiTariffId) {
+            this.logger.error(
+              `Session ${session.id}: tariff ${tariff.id} has no ocpiTariffId, left out of the CDR tariffs`,
             );
+            return;
           }
+          sessionIdToOcpiTariffMap.set(
+            session.id,
+            TariffMapper.mapForSender(tariff),
+          );
         }),
     );
     return sessionIdToOcpiTariffMap;
