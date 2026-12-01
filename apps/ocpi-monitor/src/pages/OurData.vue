@@ -59,7 +59,8 @@ SPDX-License-Identifier: Apache-2.0
           :loading="loading"
         >
           <template #item.ocpiId="{ item }">
-            <code class="id-code">{{ item.ocpiId }}</code>
+            <!-- Same rule as OWN_LOCATION_OCPI_ID in ocpi-base -->
+            <code class="id-code">{{ item.ocpiId || item.id }}</code>
           </template>
           <template #item.address="{ item }">
             {{ item.address }}, {{ item.city }} ({{ item.country }})

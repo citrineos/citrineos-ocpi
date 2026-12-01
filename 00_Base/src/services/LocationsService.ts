@@ -10,6 +10,7 @@ import type {
   LocationResponse,
   PaginatedLocationResponse,
 } from '../model/DTO/LocationDTO.js';
+import { OWN_LOCATION_ID_FILTER } from '../model/DTO/LocationDTO.js';
 import type { EvseResponse } from '../model/DTO/EvseDTO.js';
 import type { ConnectorResponse } from '../model/DTO/ConnectorDTO.js';
 import { PaginatedParams } from '../controllers/param/PaginatedParams.js';
@@ -164,11 +165,10 @@ export class LocationsService {
    * locations via the unfiltered `roaming_reader` Hasura role.
    */
   private buildOwnLocationWhere(
-    locationId: number,
+    locationId: string,
     ocpiHeaders: OcpiHeaders,
   ): Locations_Bool_Exp {
     return {
-      id: { _eq: locationId },
       Tenant: {
         countryCode: { _eq: ocpiHeaders.toCountryCode },
         partyId: { _eq: ocpiHeaders.toPartyId },
@@ -176,16 +176,21 @@ export class LocationsService {
       ownerTenantPartnerId: { _is_null: true },
       roamingPartnerId: { _is_null: true },
       deletedAt: { _is_null: true },
-      // don't expose OCPI-disabled locations (null = not disabled)
-      _or: [
-        { disableOCPI: { _is_null: true } },
-        { disableOCPI: { _eq: false } },
+      _and: [
+        OWN_LOCATION_ID_FILTER(locationId),
+        // don't expose OCPI-disabled locations (null = not disabled)
+        {
+          _or: [
+            { disableOCPI: { _is_null: true } },
+            { disableOCPI: { _eq: false } },
+          ],
+        },
       ],
     };
   }
 
   async getLocationById(
-    locationId: number,
+    locationId: string,
     ocpiHeaders: OcpiHeaders,
   ): Promise<LocationResponse> {
     this.logger.debug(`Getting location ${locationId}`);
@@ -227,7 +232,7 @@ export class LocationsService {
   }
 
   async getEvseById(
-    locationId: number,
+    locationId: string,
     stationId: string,
     evseId: number,
     ocpiHeaders: OcpiHeaders,
@@ -269,7 +274,7 @@ export class LocationsService {
   }
 
   async getConnectorById(
-    locationId: number,
+    locationId: string,
     stationId: string,
     evseId: number,
     connectorId: number,

@@ -285,8 +285,8 @@ export class SessionMapper extends BaseTransactionMapper {
     session.country_code = transaction.tenant!.countryCode!;
     session.party_id = transaction.tenant!.partyId!;
 
-    if (transaction.locationId) {
-      session.location_id = transaction.locationId.toString();
+    if (location) {
+      session.location_id = location.id;
     }
 
     if (token) {

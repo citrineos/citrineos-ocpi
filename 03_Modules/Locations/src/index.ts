@@ -21,6 +21,7 @@ import {
   OcpiConfigToken,
   OcpiGraphqlClient,
   OcpiModule,
+  OWN_LOCATION_OCPI_ID,
   RabbitMqDtoReceiver,
 } from '@citrineos/ocpi-base';
 import type { ILogObj } from 'tslog';
@@ -348,7 +349,10 @@ export class LocationsModule extends AbstractDtoModule implements OcpiModule {
         tenant!,
         evseDto,
         connectorDto.updatedAt!,
-        chargingStationDto,
+        OWN_LOCATION_OCPI_ID({
+          id: chargingStationDto.locationId,
+          ocpiId: chargingStationResponse.ChargingStations[0].location?.ocpiId,
+        }),
         evseStatus,
       );
       return;
@@ -419,7 +423,7 @@ export class LocationsModule extends AbstractDtoModule implements OcpiModule {
     }
 
     const tenant = payload.tenant;
-    const locationId = row.ChargingStation!.locationId!;
+    const locationId = OWN_LOCATION_OCPI_ID(row.ChargingStation!.Location);
     const tariffIds =
       row.tariffs?.map((t) => t.tariffOcpiId).filter(Boolean) ??
       payload.tariff_ids ??

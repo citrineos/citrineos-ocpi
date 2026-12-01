@@ -65,6 +65,7 @@ export type Authorizations_Set_Input = {
 };
 export type Locations_Bool_Exp = {
   id?: InputMaybe<Int_Comparison_Exp>;
+  ocpiId?: InputMaybe<String_Comparison_Exp>;
   ownerTenantPartnerId?: InputMaybe<Int_Comparison_Exp>;
   roamingPartnerId?: InputMaybe<Int_Comparison_Exp>;
   deletedAt?: InputMaybe<Timestamptz_Comparison_Exp>;
@@ -128,6 +129,7 @@ export type TenantPartners_Bool_Exp = {
 };
 export type String_Comparison_Exp = {
   _eq?: InputMaybe<Scalars['String']['input']>;
+  _is_null?: InputMaybe<Scalars['Boolean']['input']>;
 };
 export type Tariffs_Insert_Input = any;
 export type Sessions_Insert_Input = any;

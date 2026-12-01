@@ -503,6 +503,27 @@ describe('SessionMapper.getChargingPeriods', () => {
   });
 });
 
+describe('SessionMapper partial session location_id', () => {
+  const mapper = new SessionMapper(
+    new Logger({ type: 'hidden' }),
+    {} as LocationsService,
+    {} as OcpiGraphqlClient,
+  );
+
+  it('sends the id the location is published under, not its row id', () => {
+    const session = (mapper as any).mapPartialTransactionWithContext(
+      {
+        transactionId: 'TX-1',
+        locationId: 42,
+        tenant: { countryCode: 'FR', partyId: 'ZET' },
+      },
+      { id: 'FR*ZET*P000042' },
+    );
+
+    expect(session.location_id).toBe('FR*ZET*P000042');
+  });
+});
+
 describe('SessionMapper.mapIncrementalSessionPatch', () => {
   const mapper = new SessionMapper(
     new Logger({ type: 'hidden' }),

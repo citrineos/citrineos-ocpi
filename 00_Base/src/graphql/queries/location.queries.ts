@@ -22,6 +22,7 @@ export const GET_OUR_LOCATIONS_QUERY = gql`
       where: $where
     ) {
       id
+      ocpiId
       name
       address
       city
@@ -116,6 +117,7 @@ export const GET_OUR_LOCATION_BY_ID_QUERY = gql`
   query GetOurLocationById($id: Int!) {
     Locations(where: { id: { _eq: $id } }) {
       id
+      ocpiId
       name
       address
       city
@@ -207,6 +209,7 @@ export const GET_OWN_LOCATION_QUERY = gql`
   query GetLocationByOcpiId($where: Locations_bool_exp!) {
     Locations(where: $where) {
       id
+      ocpiId
       name
       address
       city

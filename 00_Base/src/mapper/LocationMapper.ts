@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { LocationDTO } from '../model/DTO/LocationDTO.js';
+import { OWN_LOCATION_OCPI_ID } from '../model/DTO/LocationDTO.js';
 import type { EvseDTO } from '../model/DTO/EvseDTO.js';
 import { UID_FORMAT } from '../model/DTO/EvseDTO.js';
 import type { ConnectorDTO } from '../model/DTO/ConnectorDTO.js';
@@ -81,7 +82,7 @@ export class LocationMapper {
 
   static fromGraphql(location: LocationDto): LocationDTO {
     return {
-      id: location.id!.toString(),
+      id: OWN_LOCATION_OCPI_ID(location),
       country_code: location.tenant!.countryCode!,
       party_id: location.tenant!.partyId!,
       publish: location.publishUpstream,

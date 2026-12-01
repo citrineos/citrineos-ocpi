@@ -253,6 +253,8 @@ export const GET_OWN_CONNECTOR_FOR_TARIFF_BROADCAST_QUERY = gql`
       ChargingStation {
         locationId
         Location {
+          id
+          ocpiId
           ownerTenantPartnerId
           disableOCPI
         }

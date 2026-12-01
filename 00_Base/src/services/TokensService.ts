@@ -67,6 +67,7 @@ import { TokensClientApi } from '../trigger/TokensClientApi.js';
 import { InvalidParamException } from '../exception/InvalidParamException.js';
 import type { LocationReferences } from '../model/LocationReferences.js';
 import { UID_FORMAT } from '../model/DTO/EvseDTO.js';
+import { OWN_LOCATION_OCPI_ID } from '../model/DTO/LocationDTO.js';
 import { OcpiResponseStatusCode } from '../model/OcpiResponse.js';
 import { DEFAULT_LIMIT, DEFAULT_OFFSET } from '../model/PaginatedResponse.js';
 import { PaginatedParams } from '../controllers/param/PaginatedParams.js';
@@ -660,7 +661,10 @@ export class TokensService {
     }
     const chargingStation = chargingStationResponse.ChargingStations[0];
     return {
-      location_id: locationId,
+      location_id: OWN_LOCATION_OCPI_ID({
+        id: chargingStation.locationId,
+        ocpiId: chargingStation.location?.ocpiId,
+      }),
       evse_uids: chargingStation.evses!.map((evse) =>
         UID_FORMAT(chargingStation.id, evse.evseTypeId!),
       ),

@@ -21,6 +21,10 @@ export const GET_CHARGING_STATION_BY_ID_QUERY = gql`
       meterType
       meterSerialNumber
       locationId
+      location: Location {
+        id
+        ocpiId
+      }
       createdAt
       updatedAt
       evses: Evses {
