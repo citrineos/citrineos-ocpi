@@ -86,7 +86,7 @@ export class TariffsBroadcaster extends BaseBroadcaster {
       return;
     }
     const tariff = TariffMapper.mapForSender(tariffResponse.Tariffs[0]);
-    const path = `/${tenant.countryCode}/${tenant.partyId}/${tariff.id}`;
+    const path = `/${tenant.countryCode}/${tenant.partyId}/${encodeURIComponent(tariff.id)}`;
     await this.broadcast(tenant, HttpMethod.Put, path, tariff);
   }
 
@@ -104,7 +104,7 @@ export class TariffsBroadcaster extends BaseBroadcaster {
       return;
     }
     const ocpiId = TariffMapper.ocpiTariffId(tariffDto as TariffMapInput);
-    const path = `/${tenant.countryCode}/${tenant.partyId}/${ocpiId}`;
+    const path = `/${tenant.countryCode}/${tenant.partyId}/${encodeURIComponent(ocpiId)}`;
     await this.broadcast(tenant, HttpMethod.Delete, path);
   }
 }

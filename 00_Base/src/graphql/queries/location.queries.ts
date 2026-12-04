@@ -277,7 +277,9 @@ export const GET_OWN_LOCATION_QUERY = gql`
             vendorErrorCode
             createdAt
             updatedAt
-            tariffs: ConnectorTariffs {
+            tariffs: ConnectorTariffs(
+              where: { tenantPartnerId: { _is_null: true } }
+            ) {
               id
               tariffOcpiId
               connectorOcpiId
