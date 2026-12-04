@@ -513,6 +513,7 @@ describe('SessionMapper partial session location_id', () => {
   it('sends the id the location is published under, not its row id', () => {
     const session = (mapper as any).mapPartialTransactionWithContext(
       {
+        id: 1001,
         transactionId: 'TX-1',
         locationId: 42,
         tenant: { countryCode: 'FR', partyId: 'ZET' },
