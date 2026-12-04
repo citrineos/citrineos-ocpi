@@ -9,6 +9,7 @@ import type { ILogObj } from 'tslog';
 import { Logger } from 'tslog';
 import { CredentialsService } from '../services/CredentialsService.js';
 import type { LocationDTO } from '../model/DTO/LocationDTO.js';
+import { OWN_LOCATION_OCPI_ID } from '../model/DTO/LocationDTO.js';
 import type { EvseDTO } from '../model/DTO/EvseDTO.js';
 import { UID_FORMAT } from '../model/DTO/EvseDTO.js';
 import type { ConnectorDTO } from '../model/DTO/ConnectorDTO.js';
@@ -55,10 +56,8 @@ export class LocationsBroadcaster extends BaseBroadcaster {
     tenant: TenantDto,
     locationDto: Partial<LocationDto>,
   ): Promise<void> {
-    const locationId = locationDto.id;
-    if (!locationId) throw new Error('Location ID missing');
     const location = LocationMapper.fromPartialGraphql(locationDto);
-    const path = `/${tenant.countryCode}/${tenant.partyId}/${locationId}`;
+    const path = `/${tenant.countryCode}/${tenant.partyId}/${OWN_LOCATION_OCPI_ID(locationDto)}`;
     await this.broadcastLocation(tenant, location, HttpMethod.Patch, path);
   }
 
@@ -121,12 +120,11 @@ export class LocationsBroadcaster extends BaseBroadcaster {
     tenant: TenantDto,
     evseDto: EvseDto,
     lastUpdated: Date,
-    chargingStationDto: ChargingStationDto,
+    locationOcpiId: string,
     EvseStatus: EvseStatus,
   ): Promise<void> {
-    const locationId = chargingStationDto?.locationId;
-    if (!locationId) throw new Error('Location ID missing in EVSE data');
-    const path = `/${tenant.countryCode}/${tenant.partyId}/${locationId}/${UID_FORMAT(evseDto.stationId!, evseDto.evseTypeId!)}`;
+    if (!locationOcpiId) throw new Error('Location ID missing in EVSE data');
+    const path = `/${tenant.countryCode}/${tenant.partyId}/${locationOcpiId}/${UID_FORMAT(evseDto.stationId!, evseDto.evseTypeId!)}`;
     await this.broadcastEvse(
       tenant,
       { status: EvseStatus, last_updated: new Date(lastUpdated) },

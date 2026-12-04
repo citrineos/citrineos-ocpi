@@ -37,6 +37,7 @@ import type {
   RoamingPartnerDto,
 } from '@zetra/citrineos-base';
 import { EXTRACT_EVSE_ID, EXTRACT_STATION_ID } from '../model/DTO/EvseDTO.js';
+import { OWN_LOCATION_OCPI_ID } from '../model/DTO/LocationDTO.js';
 import { ChargingStationMapper } from '../mapper/ChargingStationMapper.js';
 import { EvseMapper } from '../mapper/LocationMapper.js';
 import { EvseStatus } from '../model/EvseStatus.js';
@@ -124,6 +125,19 @@ export class CommandsService {
     });
   }
 
+  private isPublishedLocationOf(
+    station: GetChargingStationByIdQueryResult['ChargingStations'][number],
+    locationId: string,
+  ): boolean {
+    if (station.locationId == null) return false;
+    return (
+      OWN_LOCATION_OCPI_ID({
+        id: station.locationId,
+        ocpiId: station.location?.ocpiId,
+      }) === locationId
+    );
+  }
+
   private async handleReserveNow(
     _reserveNow: ReserveNow,
     _tenantPartner: TenantPartnerDto,
@@ -178,7 +192,10 @@ export class CommandsService {
     );
     if (
       !stationContext ||
-      stationContext.station.locationId?.toString() !== startSession.location_id
+      !this.isPublishedLocationOf(
+        chargingStationResponse.ChargingStations[0],
+        startSession.location_id,
+      )
     ) {
       this.logger.error('Charging station not found for evse_uid', {
         evseUid: startSession.evse_uid,
@@ -416,7 +433,10 @@ export class CommandsService {
     );
     if (
       !chargingStation ||
-      chargingStation.locationId?.toString() !== unlockConnector.location_id
+      !this.isPublishedLocationOf(
+        chargingStationResponse.ChargingStations[0],
+        unlockConnector.location_id,
+      )
     ) {
       this.logger.error('Charging station not found for evse_uid', {
         evseUid: unlockConnector.evse_uid,

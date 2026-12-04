@@ -12,7 +12,10 @@ import type {
   LocationDTO,
   LocationResponse,
 } from '../model/DTO/LocationDTO.js';
-import { LocationResponseSchema } from '../model/DTO/LocationDTO.js';
+import {
+  LocationResponseSchema,
+  OWN_LOCATION_OCPI_ID,
+} from '../model/DTO/LocationDTO.js';
 import type { OcpiEmptyResponse } from '../model/OcpiEmptyResponse.js';
 import { OcpiEmptyResponseSchema } from '../model/OcpiEmptyResponse.js';
 import type { EvseDTO, EvseResponse } from '../model/DTO/EvseDTO.js';
@@ -164,6 +167,9 @@ export class LocationsClientApi extends BaseClientApi {
       GetOurLocationByIdQueryResult,
       GetOurLocationByIdQueryVariables
     >(GET_OUR_LOCATION_BY_ID_QUERY, { id: Number(locationId) });
+    const location = lookup.Locations?.[0];
+    if (!location) return [];
+    const locationOcpiId = OWN_LOCATION_OCPI_ID(location);
 
     const evseUids =
       lookup.Locations?.[0]?.chargingPool?.flatMap((station) =>
@@ -188,7 +194,7 @@ export class LocationsClientApi extends BaseClientApi {
           toCountryCode,
           toPartyId,
           partnerProfile,
-          locationId,
+          locationOcpiId,
           evseUid,
           { status, last_updated },
           awsSecretCertificateArn,

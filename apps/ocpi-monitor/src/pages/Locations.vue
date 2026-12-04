@@ -50,7 +50,7 @@ SPDX-License-Identifier: Apache-2.0
     >
       <template #item.ocpiId="{ item }">
         <code class="id-code">{{
-          item.ownership === 'partner' ? item.ocpiId : item.id
+          item.ownership === 'partner' ? item.ocpiId : item.ocpiId || item.id
         }}</code>
       </template>
       <template #item.address="{ item }">

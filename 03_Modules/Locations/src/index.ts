@@ -22,6 +22,7 @@ import {
   OcpiConfigToken,
   OcpiGraphqlClient,
   OcpiModule,
+  OWN_LOCATION_OCPI_ID,
   RabbitMqDtoReceiver,
 } from '@citrineos/ocpi-base';
 import type { ILogObj } from 'tslog';
@@ -349,7 +350,10 @@ export class LocationsModule extends AbstractDtoModule implements OcpiModule {
         tenant!,
         evseDto,
         connectorDto.updatedAt!,
-        chargingStationDto,
+        OWN_LOCATION_OCPI_ID({
+          id: chargingStationDto.locationId,
+          ocpiId: chargingStationResponse.ChargingStations[0].location?.ocpiId,
+        }),
         evseStatus,
       );
       return;
@@ -405,11 +409,19 @@ export class LocationsModule extends AbstractDtoModule implements OcpiModule {
     const row = connector.Connectors_by_pk;
     if (!row) return;
 
+    const location = row.ChargingStation?.Location;
+    if (!location) {
+      this._logger.warn(
+        `Connector ${payload.connectorId} has no Location, skipping tariff broadcast.`,
+      );
+      return;
+    }
+
     // Skip partner-owned locations
-    if (row.ChargingStation?.Location?.ownerTenantPartnerId != null) return;
+    if (location.ownerTenantPartnerId != null) return;
 
     // if OCPI is disabled for the parent location, don't broadcast
-    if (row.ChargingStation?.Location?.disableOCPI === true) {
+    if (location.disableOCPI === true) {
       logDbBroadcast(
         this._logger,
         'debug',
@@ -420,7 +432,7 @@ export class LocationsModule extends AbstractDtoModule implements OcpiModule {
     }
 
     const tenant = payload.tenant;
-    const locationId = row.ChargingStation!.locationId!;
+    const locationId = OWN_LOCATION_OCPI_ID(location);
     // Tariffs with no OCPI id are left out (and logged): the valid ones still reach partners.
     const tariffIds =
       ConnectorMapper.publishedTariffIds(row.id, row.tariffs) ??

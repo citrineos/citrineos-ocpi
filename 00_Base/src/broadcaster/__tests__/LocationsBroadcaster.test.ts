@@ -109,7 +109,7 @@ describe('LocationsBroadcaster', () => {
 
   describe('broadcastPatchEvseStatus (live: handleConnectorUpdate, isStatusChanged)', () => {
     const evseDto = { stationId: 'ST1', evseTypeId: 3 } as any;
-    const chargingStationDto = { locationId: 'LOC1' } as any;
+    const locationOcpiId = 'FR*ZET*P000042';
     const lastUpdated = new Date('2026-01-01T10:00:00Z');
 
     it('PATCHes the EVSE with only status + last_updated', async () => {
@@ -117,7 +117,7 @@ describe('LocationsBroadcaster', () => {
         tenant,
         evseDto,
         lastUpdated,
-        chargingStationDto,
+        locationOcpiId,
         'AVAILABLE' as any,
       );
 
@@ -128,7 +128,7 @@ describe('LocationsBroadcaster', () => {
           moduleId: ModuleId.Locations,
           interfaceRole: InterfaceRole.RECEIVER,
           httpMethod: HttpMethod.Patch,
-          path: '/FR/ZET/LOC1/ST1::3', // UID_FORMAT = `${stationId}::${evseTypeId}`
+          path: '/FR/ZET/FR*ZET*P000042/ST1::3', // UID_FORMAT = `${stationId}::${evseTypeId}`
           body: { status: 'AVAILABLE', last_updated: lastUpdated },
         }),
       );
@@ -140,20 +140,20 @@ describe('LocationsBroadcaster', () => {
         tenant,
         evseDto,
         lastUpdated,
-        chargingStationDto,
+        locationOcpiId,
         'CHARGING' as any,
       );
 
       expect(callArg().partnerFilter).toBeUndefined();
     });
 
-    it('throws when the charging station has no locationId', async () => {
+    it('throws when the location id is empty', async () => {
       await expect(
         broadcaster.broadcastPatchEvseStatus(
           tenant,
           evseDto,
           lastUpdated,
-          {} as any,
+          '',
           'AVAILABLE' as any,
         ),
       ).rejects.toThrow('Location ID missing in EVSE data');
@@ -170,7 +170,7 @@ describe('LocationsBroadcaster', () => {
           tenant,
           evseDto,
           lastUpdated,
-          chargingStationDto,
+          locationOcpiId,
           'AVAILABLE' as any,
         ),
       ).resolves.toBeUndefined();
@@ -408,7 +408,16 @@ describe('LocationsBroadcaster', () => {
     it('broadcastPatchLocation throws when the location id is missing', async () => {
       await expect(
         broadcaster.broadcastPatchLocation(tenant, {} as any),
-      ).rejects.toThrow('Location ID missing');
+      ).rejects.toThrow('Own location has neither an ocpiId nor an id');
+    });
+
+    it('broadcastPatchLocation addresses the location by its ocpiId', async () => {
+      await broadcaster.broadcastPatchLocation(tenant, {
+        id: 42,
+        ocpiId: 'FR*ZET*P000042',
+      } as any);
+
+      expect(callArg().path).toBe('/FR/ZET/FR*ZET*P000042');
     });
 
     it('broadcastPutEvse builds an EVSE-level PUT', async () => {

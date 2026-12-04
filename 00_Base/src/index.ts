@@ -227,6 +227,8 @@ export type {
   PaginatedLocationResponse,
 } from './model/DTO/LocationDTO.js';
 export {
+  OWN_LOCATION_ID_FILTER,
+  OWN_LOCATION_OCPI_ID,
   LocationDTOSchema,
   LocationDTOSchemaName,
   LocationPatchSchema,

@@ -38,6 +38,7 @@ export type Authorizations_Set_Input = {
 };
 export type Locations_Bool_Exp = {
   id?: InputMaybe<Int_Comparison_Exp>;
+  ocpiId?: InputMaybe<String_Comparison_Exp>;
   _and?: InputMaybe<Array<Locations_Bool_Exp>>;
   _not?: InputMaybe<Locations_Bool_Exp>;
   disableOCPI?: InputMaybe<Boolean_Comparison_Exp>;
@@ -455,6 +456,10 @@ export type GetChargingStationByIdQueryResult = {
     meterType?: string | null,
     meterSerialNumber?: string | null,
     locationId: number,
+    location?: {
+      id: number,
+      ocpiId?: string | null
+    } | null,
     createdAt: any,
     updatedAt: any,
     evses: Array<{
@@ -757,6 +762,8 @@ export type GetOwnConnectorForTariffBroadcastQueryResult = {
     ChargingStation: {
       locationId: number,
       Location: {
+        id: number,
+        ocpiId?: string | null,
         ownerTenantPartnerId?: number | null,
         disableOCPI?: boolean | null
       }
@@ -1138,6 +1145,7 @@ export type GetOurLocationsQueryResult = {
   },
   Locations: Array<{
     id: number,
+    ocpiId?: string | null,
     name?: string | null,
     address?: string | null,
     city?: string | null,
@@ -1233,6 +1241,7 @@ export type GetOurLocationByIdQueryVariables = Exact<{
 export type GetOurLocationByIdQueryResult = {
   Locations: Array<{
     id: number,
+    ocpiId?: string | null,
     name?: string | null,
     address?: string | null,
     city?: string | null,
@@ -1325,6 +1334,7 @@ export type GetLocationByOcpiIdQueryVariables = Exact<{
 export type GetLocationByOcpiIdQueryResult = {
   Locations: Array<{
     id: number,
+    ocpiId?: string | null,
     name?: string | null,
     address?: string | null,
     city?: string | null,
