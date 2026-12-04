@@ -56,6 +56,7 @@ export type Tariffs_Bool_Exp = {
   updatedAt?: InputMaybe<Timestamptz_Comparison_Exp>;
   Tenant?: InputMaybe<Tenants_Bool_Exp>;
   tenantPartnerId?: InputMaybe<Int_Comparison_Exp>;
+  ocpiTariffId?: InputMaybe<String_Comparison_Exp>;
 };
 export type Sessions_Bool_Exp = {
   countryCode?: InputMaybe<String_Comparison_Exp>;
@@ -103,6 +104,7 @@ export type TenantPartners_Bool_Exp = {
 };
 export type String_Comparison_Exp = {
   _eq?: InputMaybe<Scalars['String']['input']>;
+  _is_null?: InputMaybe<Scalars['Boolean']['input']>;
 };
 export type Tariffs_Insert_Input = any;
 export type Sessions_Insert_Input = any;
@@ -746,7 +748,11 @@ export type GetOwnConnectorForTariffBroadcastQueryResult = {
     stationId: string,
     updatedAt: any,
     tariffs: Array<{
-      tariffOcpiId: string
+      tariffId: number,
+      Tariff: {
+        id: number,
+        ocpiTariffId?: string | null
+      }
     }>,
     ChargingStation: {
       locationId: number,
@@ -773,7 +779,11 @@ export type GetOwnConnectorForTariffBroadcastQueryResult = {
         status?: string | null,
         updatedAt: any,
         tariffs: Array<{
-          tariffOcpiId: string
+          tariffId: number,
+          Tariff: {
+            id: number,
+            ocpiTariffId?: string | null
+          }
         }>
       }>
     } | null
@@ -1390,7 +1400,11 @@ export type GetLocationByOcpiIdQueryResult = {
             tariffOcpiId: string,
             connectorOcpiId: string,
             tariffId: number,
-            connectorId: number
+            connectorId: number,
+            Tariff: {
+              id: number,
+              ocpiTariffId?: string | null
+            }
           }>
         }>
       }>

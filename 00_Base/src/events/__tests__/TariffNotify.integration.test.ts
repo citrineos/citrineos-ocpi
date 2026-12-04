@@ -171,4 +171,35 @@ describe('TariffNotify / ConnectorTariffNotify triggers', () => {
     // per cascaded element — same fan-out shape as AuthorizationNotify. Adjust to reality.
     expect(all[0].operation).toBe('DELETE');
   });
+
+  // TECH-2908: the row is gone, so its OCPI id must travel with the DELETE, or
+  // broadcastTariffDeletion cannot address the partner's copy and skips it.
+  it('Tariffs DELETE carries the OCPI id of the deleted tariff', async () => {
+    tariffId = await seedTariff();
+    await resetNotifications();
+
+    await stack.sequelize.query(`DELETE FROM "Tariffs" WHERE id = ${tariffId}`);
+
+    const all = await waitFor();
+    const deleted = all.find((n) => n.operation === 'DELETE');
+    expect(deleted?.data).toMatchObject({
+      id: tariffId,
+      ocpiTariffId: 'TARIFF-1',
+    });
+  });
+
+  // ts-api inserts the tariff, then writes its id: that UPDATE publishes it. ocpiTariffId
+  // must stay out of requiredFields, which an UPDATE does not count as a change.
+  it('Tariffs UPDATE of the OCPI id alone notifies, with the id', async () => {
+    tariffId = await seedTariff();
+    await resetNotifications();
+
+    await stack.sequelize.query(
+      `UPDATE "Tariffs" SET "ocpiTariffId" = 'FR*CPO*T000001', "updatedAt" = now() WHERE id = ${tariffId}`,
+    );
+
+    const [n] = await waitFor();
+    expect(n.operation).toBe('UPDATE');
+    expect(n.data.ocpiTariffId).toBe('FR*CPO*T000001');
+  });
 });

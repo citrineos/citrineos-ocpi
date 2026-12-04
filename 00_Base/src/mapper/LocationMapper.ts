@@ -612,7 +612,34 @@ export class EvseMapper {
   }
 }
 
+/** A connector's link to a tariff, as the location/connector queries select it. */
+export type ConnectorTariffLink = {
+  tariffId?: number | null;
+  Tariff?: { id?: number | null; ocpiTariffId?: string | null } | null;
+};
+
 export class ConnectorMapper {
+  /**
+   * tariff_ids of a connector: the Tariff's stored id, not the link's copy, and only for tariffs
+   * partners can fetch. A tariff with no ocpiTariffId was never PUT (TariffsBroadcaster skips
+   * it), so its id would point at nothing: it is left out and logged, never replaced by the
+   * numeric id. Throwing here would fail every caller mapping the location (sessions, CDRs).
+   */
+  static publishedTariffIds(
+    connectorId: number | string | null | undefined,
+    links: ConnectorTariffLink[] | null | undefined,
+  ): string[] | undefined {
+    if (!links) return undefined;
+    return links.flatMap((link) => {
+      const ocpiId = link.Tariff?.ocpiTariffId;
+      if (ocpiId) return [ocpiId];
+      Container.get(Logger).error(
+        `Connector ${connectorId}: tariff ${link.Tariff?.id ?? link.tariffId} has no ocpiTariffId, left out of tariff_ids`,
+      );
+      return [];
+    });
+  }
+
   static fromGraphql(connector: ConnectorDto): ConnectorDTO | undefined {
     const logger = Container.get(Logger);
     const partialConnector: Partial<ConnectorDTO> = {
@@ -623,9 +650,9 @@ export class ConnectorMapper {
       max_voltage: connector.maximumVoltage || undefined,
       max_amperage: connector.maximumAmperage || undefined,
       max_electric_power: connector.maximumPowerWatts || undefined,
-      tariff_ids: connector.tariffs?.map(
-        (t: any) =>
-          t.tariffOcpiId ?? t.Tariff?.ocpiTariffId ?? t.tariffId?.toString(),
+      tariff_ids: ConnectorMapper.publishedTariffIds(
+        connector.id,
+        connector.tariffs as ConnectorTariffLink[] | undefined,
       ),
       terms_and_conditions: connector.termsAndConditionsUrl,
       last_updated: connector.updatedAt!,

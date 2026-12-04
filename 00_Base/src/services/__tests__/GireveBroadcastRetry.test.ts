@@ -125,6 +125,91 @@ describe('Gireve broadcast retry mechanism', () => {
     });
   });
 
+  // The PUT takes its resourceId from the body (raw id), the DELETE from the path (encoded
+  // id): both must give the same one, or the outbox keeps two rows and replaying the PUT
+  // could recreate the tariff deleted at Gireve.
+  describe('resourceId of a tariff PUT and DELETE', () => {
+    const failedPush = async (httpMethod: string, body?: unknown) => {
+      const { BaseClientApi } = require('../../trigger/BaseClientApi');
+      const girevePartner = {
+        id: 7,
+        countryCode: 'FR',
+        partyId: '007',
+        awsSecretCertificateArn: null,
+        partnerProfileOCPI: {
+          roles: [{ role: 'EMSP' }],
+          endpoints: [
+            { identifier: 'tariffs_RECEIVER', url: 'https://example.com' },
+          ],
+          credentials: { token: 'dummy' },
+        },
+      };
+      const upsertOnFailure = jest.fn().mockResolvedValue(undefined);
+
+      class FailingClientApi extends BaseClientApi {
+        // eslint-disable-next-line class-methods-use-this
+        getUrl(): string {
+          return 'https://example.com';
+        }
+
+        async request(): Promise<any> {
+          throw new Error('non-2xx');
+        }
+      }
+
+      const api = new FailingClientApi() as any;
+      api.logger = {
+        info: jest.fn(),
+        debug: jest.fn(),
+        warn: jest.fn(),
+        error: jest.fn(),
+      };
+      api.ocpiGraphqlClient = {
+        request: jest
+          .fn()
+          .mockResolvedValue({ TenantPartners: [girevePartner] }),
+      };
+      api.partnerMtlsCertificateService = {} as any;
+      api.gireveBroadcastRetryOutbox = { upsertOnFailure };
+
+      await api.broadcastToClients({
+        cpoCountryCode: 'FR',
+        cpoPartyId: 'ZET',
+        moduleId: ModuleId.Tariffs,
+        interfaceRole: InterfaceRole.RECEIVER,
+        httpMethod,
+        schema: OcpiEmptyResponseSchema,
+        body,
+        // As TariffsBroadcaster builds it: the id is encoded in the path
+        path: `/FR/ZET/${encodeURIComponent('FR*ZET*T/1')}`,
+      } as any);
+
+      return upsertOnFailure.mock.calls[0]?.[0]?.resourceId;
+    };
+
+    it('is the raw id for both, even when the id needs encoding', async () => {
+      const { HttpMethod } = require('@zetra/citrineos-base');
+
+      expect(await failedPush(HttpMethod.Put, { id: 'FR*ZET*T/1' })).toBe(
+        'FR*ZET*T/1',
+      );
+      expect(await failedPush(HttpMethod.Delete)).toBe('FR*ZET*T/1');
+    });
+  });
+
+  describe('resourceIdFromPath', () => {
+    it('decodes the last segment, and keeps one that is not valid encoding', () => {
+      const { resourceIdFromPath } = require('../../trigger/BaseClientApi');
+
+      expect(resourceIdFromPath('/FR/ZET/FR*ZET*T000012')).toBe(
+        'FR*ZET*T000012',
+      );
+      expect(resourceIdFromPath('/FR/ZET/FR*ZET*T%2F1')).toBe('FR*ZET*T/1');
+      expect(resourceIdFromPath('/FR/ZET/100%')).toBe('100%');
+      expect(resourceIdFromPath('/')).toBeUndefined();
+    });
+  });
+
   describe('retry runner runOnce', () => {
     it('marks the retry item as sent when the push succeeds', async () => {
       const {

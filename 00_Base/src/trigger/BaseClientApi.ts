@@ -88,6 +88,23 @@ export interface TriggerRequestOptions extends IRequestOptions {
   async?: boolean;
 }
 
+/**
+ * Retry outbox resourceId from a path: its last segment, decoded. Ids are encoded in paths but
+ * raw in bodies, and the outbox keeps one row per resourceId (latest wins), so a failed PUT
+ * (body id) and a later failed DELETE (path) of the same resource must give the same id, or
+ * replaying the PUT could recreate the deleted resource. A segment that is not valid encoding
+ * (a raw id with a `%`) is kept as is.
+ */
+export function resourceIdFromPath(path: string): string | undefined {
+  const segment = path.split('/').filter(Boolean).pop();
+  if (segment === undefined) return undefined;
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export abstract class BaseClientApi {
   @Inject()
   protected logger!: Logger<ILogObj>;
@@ -441,7 +458,7 @@ export abstract class BaseClientApi {
               body && typeof body === 'object' && (body as any).id != null
                 ? String((body as any).id)
                 : path
-                  ? path.split('/').filter(Boolean).pop()
+                  ? resourceIdFromPath(path)
                   : undefined;
 
             if (computedResourceId) {
