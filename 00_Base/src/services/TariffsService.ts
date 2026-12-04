@@ -181,7 +181,7 @@ export class TariffsService {
   ): Promise<{ data: TariffDTO[]; count: number }> {
     const limit = paginationParams?.limit ?? DEFAULT_LIMIT;
     const offset = paginationParams?.offset ?? DEFAULT_OFFSET;
-    const where = {
+    const where: Tariffs_Bool_Exp = {
       Tenant: {
         countryCode: { _eq: ocpiHeaders.toCountryCode },
         partyId: { _eq: ocpiHeaders.toPartyId },
@@ -189,7 +189,7 @@ export class TariffsService {
       tenantPartnerId: { _is_null: true },
       // Between its insert and ts-api writing its id, a tariff is not published yet.
       ocpiTariffId: { _is_null: false },
-    } as unknown as Tariffs_Bool_Exp;
+    };
     const dateFilters: any = {};
     if (paginationParams?.dateFrom)
       dateFilters._gte = paginationParams.dateFrom.toISOString();
@@ -585,6 +585,8 @@ export class TariffsService {
         countryCode: { _eq: ourCountryCode },
         partyId: { _eq: ourPartyId },
       },
+      // As in GET /tariffs: a tariff with no OCPI id is not published yet.
+      ocpiTariffId: { _is_null: false },
     };
     if (date_from || date_to) {
       where.updatedAt = {};

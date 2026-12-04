@@ -94,9 +94,11 @@ export class TariffsBroadcaster extends BaseBroadcaster {
     tenant: TenantDto,
     tariffDto: TariffDto,
   ): Promise<void> {
-    // Without an id it was never published (ts-api deletes it when writing the id fails).
+    // The DELETE notification carries the deleted row's ocpiTariffId (migration
+    // 20261204100000). Without one, the tariff was deleted before ts-api wrote its id, so it
+    // was never published.
     if (!(tariffDto as TariffMapInput).ocpiTariffId) {
-      this.logger.debug(
+      this.logger.info(
         `Tariff ${tariffDto.id} has no ocpiTariffId, never published, skipping broadcast DELETE`,
       );
       return;
