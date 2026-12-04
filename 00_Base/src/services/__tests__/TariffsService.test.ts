@@ -27,9 +27,10 @@ import { GET_TENANT_PARTNER_ID_BY_COUNTRY_PARTY } from '../../graphql/queries/te
 
 jest.mock('../../graphql/OcpiGraphqlClient');
 
+// An own tariff as GET /tariffs reads it: ts-api has written its OCPI id (TECH-2908).
 const mockCoreTariff = {
   id: 1,
-  ocpiTariffId: null,
+  ocpiTariffId: 'FR*HYX*T000001',
   currency: 'EUR',
   pricePerKwh: 0.25,
   pricePerMin: null,
@@ -174,7 +175,11 @@ describe('TariffsService', () => {
   describe('getTariffs', () => {
     it('should return paginated tariffs with tenantPartnerId IS NULL filter', async () => {
       mockGraphqlClient.request.mockResolvedValue({
-        Tariffs: [mockCoreTariff, { ...mockCoreTariff, id: 2 }],
+        // One current-format id, one legacy: both are sent as stored.
+        Tariffs: [
+          mockCoreTariff,
+          { ...mockCoreTariff, id: 2, ocpiTariffId: 'FRHYXT000002' },
+        ],
       });
 
       const ocpiHeaders = new OcpiHeaders('DE', 'ABC', 'FR', 'HYX');
@@ -190,6 +195,8 @@ describe('TariffsService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             tenantPartnerId: { _is_null: true },
+            // A tariff with no OCPI id is not published yet
+            ocpiTariffId: { _is_null: false },
             Tenant: {
               countryCode: { _eq: 'FR' },
               partyId: { _eq: 'HYX' },
@@ -199,7 +206,8 @@ describe('TariffsService', () => {
       );
       expect(result.data).toHaveLength(2);
       expect(result.count).toBe(2);
-      expect(result.data[0].id).toBe('FRHYXT000001');
+      // The stored id, never one built from the tenant and the numeric id
+      expect(result.data[0].id).toBe('FR*HYX*T000001');
       expect(result.data[1].id).toBe('FRHYXT000002');
     });
 
