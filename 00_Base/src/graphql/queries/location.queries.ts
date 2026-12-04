@@ -327,7 +327,8 @@ export const GET_EVSE_BY_ID_QUERY = gql`
         locationId
         createdAt
         updatedAt
-        evses: Evses(where: { id: { _eq: $evseId } }) {
+        # $evseId is the EVSE number from the published uid {stationId}::{evseTypeId}
+        evses: Evses(where: { evseTypeId: { _eq: $evseId } }) {
           id
           stationId
           ocpiStatus
@@ -353,10 +354,10 @@ export const GET_CONNECTOR_BY_ID_QUERY = gql`
   ) {
     Locations(where: $locationWhere) {
       chargingPool: ChargingStations(where: { id: { _eq: $stationId } }) {
-        evses: Evses(where: { id: { _eq: $evseId } }) {
-          connectors: Connectors(
-            where: { connectorId: { _eq: $connectorId } }
-          ) {
+        # $evseId is the EVSE number from the published uid {stationId}::{evseTypeId},
+        # $connectorId the published Connector.id (the Connectors row id, see ConnectorMapper)
+        evses: Evses(where: { evseTypeId: { _eq: $evseId } }) {
+          connectors: Connectors(where: { id: { _eq: $connectorId } }) {
             id
             stationId
             evseId

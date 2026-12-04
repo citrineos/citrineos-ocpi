@@ -159,8 +159,10 @@ export class OCPP2_0_1_CommandHandler extends OCPPCommandHandler {
       `/cpo/2.2.1/commands/callback/${tenantPartner.id}/${this.supportedVersion}/${CommandType.UNLOCK_CONNECTOR}/${commandId}`;
     options.queryParameters = queryParameters;
 
+    // The published uid is {stationId}::{evseTypeId}: match on evseTypeId, not the Evses row id
     const evseTypeId = Array.from(chargingStation.evses || []).find(
-      (evse) => evse.id === Number(EXTRACT_EVSE_ID(unlockConnector.evse_uid)),
+      (evse) =>
+        evse.evseTypeId === Number(EXTRACT_EVSE_ID(unlockConnector.evse_uid)),
     )?.evseTypeId;
     const evseTypeConnectorId = Array.from(
       chargingStation.connectors || [],
