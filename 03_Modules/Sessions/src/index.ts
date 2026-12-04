@@ -1,12 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Contributors to the CitrineOS Project
 //
 // SPDX-License-Identifier: Apache-2.0
-import type {
-  GetTransactionByTransactionIdQueryResult,
-  GetTransactionByTransactionIdQueryVariables,
-  IDtoEvent,
-  OcpiConfig,
-} from '@citrineos/ocpi-base';
+import type { IDtoEvent, OcpiConfig } from '@citrineos/ocpi-base';
 
 import {
   AbstractDtoModule,
@@ -14,7 +9,6 @@ import {
   CdrBroadcaster,
   DtoEventObjectType,
   DtoEventType,
-  GET_TRANSACTION_BY_TRANSACTION_ID_QUERY,
   OcpiConfigToken,
   OcpiGraphqlClient,
   OcpiModule,
@@ -79,7 +73,7 @@ export class SessionsModule extends AbstractDtoModule implements OcpiModule {
     const transaction = await getTransactionForBroadcast(
       this.ocpiGraphqlClient,
       this._logger,
-      transactionDto.transactionId!,
+      transactionDto.id,
       'insert',
     );
     if (!transaction) return;
@@ -115,7 +109,7 @@ export class SessionsModule extends AbstractDtoModule implements OcpiModule {
     const fullTx = await getTransactionForBroadcast(
       this.ocpiGraphqlClient,
       this._logger,
-      transactionDto.transactionId!,
+      transactionDto.id,
       'update',
     );
     if (!fullTx) return;
@@ -133,7 +127,7 @@ export class SessionsModule extends AbstractDtoModule implements OcpiModule {
     }
     if (!fullTx) {
       this._logger.error(
-        `Full Transaction DTO not found for ID ${transactionDto.transactionId}, cannot broadcast.`,
+        `Full Transaction DTO not found for id ${transactionDto.id}, cannot broadcast.`,
       );
       return;
     }
@@ -153,9 +147,7 @@ export class SessionsModule extends AbstractDtoModule implements OcpiModule {
 
       await this.cdrBroadcaster.broadcastPostCdr(fullTransaction);
 
-      this.sessionBroadcaster.clearSessionBroadcastDedupe(
-        transactionDto.transactionId!,
-      );
+      this.sessionBroadcaster.clearSessionBroadcastDedupe(fullTransaction);
     }
   }
 

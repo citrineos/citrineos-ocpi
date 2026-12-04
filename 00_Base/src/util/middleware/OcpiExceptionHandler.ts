@@ -17,6 +17,7 @@ import { AlreadyRegisteredException } from '../../exception/AlreadyRegisteredExc
 import { NotRegisteredException } from '../../exception/NotRegisteredException.js';
 import { UnsuccessfulRequestException } from '../../exception/UnsuccessfulRequestException.js';
 import { NotFoundException } from '../../exception/NotFoundException.js';
+import { InternalServerException } from '../../exception/InternalServerException.js';
 import { ContentType } from '../ContentType.js';
 
 /**
@@ -113,6 +114,15 @@ export class OcpiExceptionHandler implements KoaMiddlewareInterface {
             break;
           case UnsuccessfulRequestException.name:
             context.status = HttpStatus.BAD_REQUEST;
+            context.body = JSON.stringify(
+              buildOcpiErrorResponse(
+                OcpiResponseStatusCode.ServerGenericError,
+                (err as any).message,
+              ),
+            );
+            break;
+          case InternalServerException.name:
+            context.status = HttpStatus.INTERNAL_SERVER_ERROR;
             context.body = JSON.stringify(
               buildOcpiErrorResponse(
                 OcpiResponseStatusCode.ServerGenericError,

@@ -20,6 +20,7 @@ import type {
 } from '@/types/partner'
 import { graphqlRequest } from './graphql.js'
 import { fetchMappedSessionsForPartner } from './ocpiSender'
+import { ocpiSessionId } from './ocpiSessionId'
 import {
   fetchPartnerIdentities,
   fetchPartnerIdentity,
@@ -937,6 +938,10 @@ const SENT_SESSIONS_PAGE_QUERY = `
     ) {
       id
       transactionId
+      Tenant {
+        countryCode
+        partyId
+      }
       chargingState
       startTime
       endTime
@@ -1037,6 +1042,7 @@ interface SentSessionsPageResult {
   rows: Array<{
     id: number
     transactionId: string
+    Tenant: { countryCode: string | null, partyId: string | null } | null
     chargingState: string | null
     startTime: string | null
     endTime: string | null
@@ -1190,7 +1196,9 @@ export async function fetchSentSessionsPage (
       applyCdr(
         {
           id: row.id,
-          sessionId: row.transactionId,
+          // Null (shown as "—") when the tenant has no OCPI identity: the backend cannot
+          // build a session id either, so nothing was sent to partners under any id.
+          sessionId: ocpiSessionId(row.Tenant, row.id),
           partner: partnerLabel(
             row.Authorization?.TenantPartner,
             row.Authorization?.RoamingPartner,

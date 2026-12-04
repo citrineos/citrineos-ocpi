@@ -62,10 +62,16 @@ describe('SessionBroadcaster', () => {
   const PERIODS_END = new Date('2026-10-29T10:30:00.000Z');
 
   const tenant = { countryCode: 'FR', partyId: 'ZET' } as any;
+  // OCPI session id = tenant prefix + R + Transactions.id. It is also the dedupe key: the
+  // OCPP transactionId ('tx-1') is only unique per station.
   const transactionDto = {
+    id: 9876,
     transactionId: 'tx-1',
+    tenant: { countryCode: 'FR', partyId: 'ZET' },
     authorization: { tenantPartner: { id: 42 } },
   } as any;
+  const SESSION_ID = 'FR*ZET*R009876';
+  const SESSION_PATH = `/FR/ZET/${SESSION_ID}`;
 
   beforeEach(() => {
     mockLogger = {
@@ -81,7 +87,7 @@ describe('SessionBroadcaster', () => {
     mockSessionMapper = {
       mapTransactionToSession: jest
         .fn()
-        .mockResolvedValue({ id: 'tx-1', status: 'ACTIVE' }),
+        .mockResolvedValue({ id: 'FR*ZET*R009876', status: 'ACTIVE' }),
       mapIncrementalSessionPatch: jest
         .fn()
         .mockResolvedValue({ status: 'ACTIVE' }),
@@ -125,6 +131,23 @@ describe('SessionBroadcaster', () => {
       expect(mockDedupeService.advanceSentUntil).not.toHaveBeenCalled();
     });
 
+    it('keys the dedupe on the session id, so stations reusing an OCPP transactionId do not share state', async () => {
+      // Same OCPP transactionId on another station: a different Transactions row
+      const otherStation = { ...transactionDto, id: 9877 };
+
+      await broadcaster.broadcastPutSession(tenant, transactionDto, 42);
+      await broadcaster.broadcastPutSession(tenant, otherStation, 42);
+
+      expect(
+        mockDedupeService.runExclusive.mock.calls.map((call) => call[0]),
+      ).toEqual([SESSION_ID, 'FR*ZET*R009877']);
+      expect(
+        mockSessionsClientApi.broadcastToClients.mock.calls.map(
+          (call) => call[0].path,
+        ),
+      ).toEqual([SESSION_PATH, '/FR/ZET/FR*ZET*R009877']);
+    });
+
     it('skips entirely when there is no token-owner partner', async () => {
       await broadcaster.broadcastPutSession(tenant, transactionDto, null);
       expect(mockSessionsClientApi.broadcastToClients).not.toHaveBeenCalled();
@@ -140,8 +163,8 @@ describe('SessionBroadcaster', () => {
           moduleId: ModuleId.Sessions,
           interfaceRole: InterfaceRole.RECEIVER,
           httpMethod: HttpMethod.Put,
-          body: { id: 'tx-1', status: 'ACTIVE' },
-          path: '/FR/ZET/tx-1',
+          body: { id: 'FR*ZET*R009876', status: 'ACTIVE' },
+          path: SESSION_PATH,
         }),
       );
       expect(mockDedupeService.markSent).toHaveBeenCalled();
@@ -151,7 +174,7 @@ describe('SessionBroadcaster', () => {
       await broadcaster.broadcastPutSession(tenant, transactionDto, 42);
 
       expect(mockDedupeService.advanceSentUntil).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
         PERIODS_END,
         undefined,
@@ -186,13 +209,16 @@ describe('SessionBroadcaster', () => {
       await broadcaster.broadcastPatchSession(tenant, transactionDto, 42);
 
       expect(sentMethods()).toEqual([HttpMethod.Patch]);
+      expect(
+        mockSessionsClientApi.broadcastToClients.mock.calls[0][0].path,
+      ).toBe(SESSION_PATH);
       expect(mockSessionMapper.mapIncrementalSessionPatch).toHaveBeenCalledWith(
         transactionDto,
         SENT_UNTIL,
       );
       expect(mockSessionMapper.mapTransactionToSession).not.toHaveBeenCalled();
       expect(mockDedupeService.advanceSentUntil).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
         PERIODS_END,
         undefined,
@@ -209,7 +235,7 @@ describe('SessionBroadcaster', () => {
         mockSessionMapper.mapIncrementalSessionPatch,
       ).not.toHaveBeenCalled();
       expect(mockDedupeService.advanceSentUntil).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
         PERIODS_END,
         undefined,
@@ -236,7 +262,7 @@ describe('SessionBroadcaster', () => {
       expect(mockDedupeService.advanceSentUntil).not.toHaveBeenCalled();
       expect(mockDedupeService.markSent).not.toHaveBeenCalled();
       expect(mockDedupeService.forgetSentUntil).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
       );
     });
@@ -252,7 +278,7 @@ describe('SessionBroadcaster', () => {
       expect(mockDedupeService.markSent).not.toHaveBeenCalled();
       expect(mockDedupeService.advanceSentUntil).not.toHaveBeenCalled();
       expect(mockDedupeService.forgetSentUntil).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
       );
     });
@@ -324,12 +350,12 @@ describe('SessionBroadcaster', () => {
       );
 
       expect(mockDedupeService.isOlderThanSent).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
         new Date(updatedAt),
       );
       expect(mockDedupeService.advanceSentUntil).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
         PERIODS_END,
         new Date(updatedAt),
@@ -340,7 +366,7 @@ describe('SessionBroadcaster', () => {
       await broadcaster.broadcastPatchSession(tenant, transactionDto, 42);
 
       expect(mockDedupeService.runExclusive).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
         expect.any(Function),
       );
@@ -358,7 +384,7 @@ describe('SessionBroadcaster', () => {
       ).not.toHaveBeenCalled();
       // So a late opening PUT is skipped instead of overwriting this one
       expect(mockDedupeService.advanceSentUntil).toHaveBeenCalledWith(
-        'tx-1',
+        SESSION_ID,
         42,
         PERIODS_END,
         undefined,
@@ -373,6 +399,14 @@ describe('SessionBroadcaster', () => {
         mockSessionMapper.mapIncrementalSessionPatch,
       ).not.toHaveBeenCalled();
       expect(mockSessionMapper.mapTransactionToSession).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('clearSessionBroadcastDedupe', () => {
+    it('clears the state of the session id, not of the OCPP transactionId', () => {
+      broadcaster.clearSessionBroadcastDedupe(transactionDto);
+
+      expect(mockDedupeService.clear).toHaveBeenCalledWith(SESSION_ID);
     });
   });
 });

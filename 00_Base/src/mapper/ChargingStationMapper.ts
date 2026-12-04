@@ -10,7 +10,7 @@ import { EvseMapper } from './LocationMapper.js';
 export type ChargingStationByIdRow =
   GetChargingStationByIdQueryResult['ChargingStations'][number];
 
-/** Subset from GET_TRANSACTION_BY_TRANSACTION_ID_QUERY → chargingStation */
+/** Subset from GET_TRANSACTION_FOR_BROADCAST_QUERY → chargingStation */
 export type TransactionChargingStationRow = {
   id: string;
   isOnline?: boolean | null;

@@ -57,6 +57,7 @@ export type Tariffs_Bool_Exp = {
   updatedAt?: InputMaybe<Timestamptz_Comparison_Exp>;
   Tenant?: InputMaybe<Tenants_Bool_Exp>;
   tenantPartnerId?: InputMaybe<Int_Comparison_Exp>;
+  ocpiTariffId?: InputMaybe<String_Comparison_Exp>;
 };
 export type Sessions_Bool_Exp = {
   countryCode?: InputMaybe<String_Comparison_Exp>;
@@ -752,7 +753,11 @@ export type GetOwnConnectorForTariffBroadcastQueryResult = {
     stationId: string,
     updatedAt: any,
     tariffs: Array<{
-      tariffOcpiId: string
+      tariffId: number,
+      Tariff: {
+        id: number,
+        ocpiTariffId?: string | null
+      }
     }>,
     ChargingStation: {
       locationId: number,
@@ -781,7 +786,11 @@ export type GetOwnConnectorForTariffBroadcastQueryResult = {
         status?: string | null,
         updatedAt: any,
         tariffs: Array<{
-          tariffOcpiId: string
+          tariffId: number,
+          Tariff: {
+            id: number,
+            ocpiTariffId?: string | null
+          }
         }>
       }>
     } | null
@@ -1401,7 +1410,11 @@ export type GetLocationByOcpiIdQueryResult = {
             tariffOcpiId: string,
             connectorOcpiId: string,
             tariffId: number,
-            connectorId: number
+            connectorId: number,
+            Tariff: {
+              id: number,
+              ocpiTariffId?: string | null
+            }
           }>
         }>
       }>
@@ -3309,12 +3322,12 @@ export type GetTransactionsQueryResult = {
   }>
 };
 
-export type GetTransactionByTransactionIdQueryVariables = Exact<{
-  transactionId: Scalars['String']['input'];
+export type GetTransactionForBroadcastQueryVariables = Exact<{
+  id: Scalars['Int']['input'];
 }>;
 
 
-export type GetTransactionByTransactionIdQueryResult = {
+export type GetTransactionForBroadcastQueryResult = {
   Transactions: Array<{
     id: number,
     stationId?: string | null,
@@ -3402,5 +3415,36 @@ export type GetTransactionByTransactionIdQueryResult = {
       timestamp?: any | null,
       sampledValue?: any | null
     }>
+  }>
+};
+
+export type GetTransactionByIdQueryVariables = Exact<{
+  id: Scalars['Int']['input'];
+  tenantId: Scalars['Int']['input'];
+}>;
+
+
+export type GetTransactionByIdQueryResult = {
+  Transactions: Array<{
+    id: number,
+    transactionId?: string | null,
+    isActive?: boolean | null,
+    authorization?: {
+      tenantPartner?: {
+        id: number,
+        countryCode?: string | null,
+        partyId?: string | null
+      } | null,
+      roamingPartner?: {
+        id: number,
+        countryCode?: string | null,
+        partyId?: string | null
+      } | null
+    } | null,
+    chargingStation?: {
+      id: string,
+      isOnline?: boolean | null,
+      protocol?: string | null
+    } | null
   }>
 };

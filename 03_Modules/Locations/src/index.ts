@@ -12,6 +12,7 @@ import type {
 import {
   AbstractDtoModule,
   AsDtoEventHandler,
+  ConnectorMapper,
   DtoEventObjectType,
   DtoEventType,
   EvseMapper,
@@ -432,8 +433,9 @@ export class LocationsModule extends AbstractDtoModule implements OcpiModule {
 
     const tenant = payload.tenant;
     const locationId = OWN_LOCATION_OCPI_ID(location);
+    // Tariffs with no OCPI id are left out (and logged): the valid ones still reach partners.
     const tariffIds =
-      row.tariffs?.map((t) => t.tariffOcpiId).filter(Boolean) ??
+      ConnectorMapper.publishedTariffIds(row.id, row.tariffs) ??
       payload.tariff_ids ??
       [];
 

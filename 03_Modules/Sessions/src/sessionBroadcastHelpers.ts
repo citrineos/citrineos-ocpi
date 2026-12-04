@@ -3,29 +3,39 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { TransactionDto } from '@zetra/citrineos-base';
 import type {
-  GetTransactionByTransactionIdQueryResult,
-  GetTransactionByTransactionIdQueryVariables,
+  GetTransactionForBroadcastQueryResult,
+  GetTransactionForBroadcastQueryVariables,
   OcpiGraphqlClient,
 } from '@citrineos/ocpi-base';
-import { GET_TRANSACTION_BY_TRANSACTION_ID_QUERY } from '@citrineos/ocpi-base';
+import { GET_TRANSACTION_FOR_BROADCAST_QUERY } from '@citrineos/ocpi-base';
 import type { Logger } from 'tslog';
 import type { ILogObj } from 'tslog';
 
+/**
+ * Loads the transaction of a Transactions event by primary key (Transactions.id, always in
+ * the event payload). The OCPP transactionId is only unique per station.
+ */
 export async function getTransactionForBroadcast(
   ocpiGraphqlClient: OcpiGraphqlClient,
   logger: Logger<ILogObj>,
-  transactionId: string,
+  id: number | null | undefined,
   context: string,
 ): Promise<TransactionDto | undefined> {
+  if (id == null) {
+    logger.error(
+      `Transaction event without id (${context}), cannot broadcast.`,
+    );
+    return undefined;
+  }
   const response = await ocpiGraphqlClient.request<
-    GetTransactionByTransactionIdQueryResult,
-    GetTransactionByTransactionIdQueryVariables
-  >(GET_TRANSACTION_BY_TRANSACTION_ID_QUERY, { transactionId });
+    GetTransactionForBroadcastQueryResult,
+    GetTransactionForBroadcastQueryVariables
+  >(GET_TRANSACTION_FOR_BROADCAST_QUERY, { id });
 
   const transaction = response.Transactions[0] as TransactionDto | undefined;
   if (!transaction) {
     logger.error(
-      `Transaction not found for ID ${transactionId} (${context}), cannot broadcast.`,
+      `Transaction not found for id ${id} (${context}), cannot broadcast.`,
     );
     return undefined;
   }

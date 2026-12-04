@@ -178,6 +178,28 @@ describe('TariffsBroadcaster — outbound OCPI request', () => {
     });
   });
 
+  // ts-api inserts the tariff, then writes its id: the INSERT event must not publish an id
+  // made up here, the UPDATE event that carries the stored one does.
+  it('does not PUT a tariff whose OCPI id is not written yet', async () => {
+    await stack.sequelize.query(
+      `UPDATE "Tariffs" SET "ocpiTariffId" = NULL WHERE id = ${dbTariffId}`,
+    );
+    const scope = nock(PARTNER_ORIGIN).put(/.*/).reply(200, {});
+
+    await broadcaster.broadcastPutTariff(tenant, { id: dbTariffId } as any);
+
+    expect(scope.isDone()).toBe(false);
+
+    // Control: once ts-api writes the id, the same call does PUT. Without it the assertion
+    // above would also pass if the partner were filtered out for another reason.
+    await stack.sequelize.query(
+      `UPDATE "Tariffs" SET "ocpiTariffId" = '${OCPI_TARIFF_ID}' WHERE id = ${dbTariffId}`,
+    );
+    await broadcaster.broadcastPutTariff(tenant, { id: dbTariffId } as any);
+
+    expect(scope.isDone()).toBe(true);
+  });
+
   it('does not broadcast to a partner whose roles lack EMSP', async () => {
     await stack.sequelize.query(
       `UPDATE "TenantPartners" SET "partnerProfileOCPI" = jsonb_set(
@@ -203,8 +225,7 @@ describe('TariffsBroadcaster — outbound OCPI request', () => {
         return { status_code: 1000, timestamp: '2026-01-01T10:00:01Z' };
       });
 
-    // Mirrors what handleTariffDelete actually forwards: a row carrying ocpiTariffId,
-    // which broadcastTariffDeletion prefers over recomputing the id from `tenant`.
+    // Mirrors what handleTariffDelete actually forwards: a row carrying ocpiTariffId.
     await broadcaster.broadcastTariffDeletion(tenant, {
       id: OCPI_TARIFF_ID,
       ocpiTariffId: OCPI_TARIFF_ID,
@@ -212,6 +233,47 @@ describe('TariffsBroadcaster — outbound OCPI request', () => {
 
     expect(scope.isDone()).toBe(true);
     expect(seenBody).toBeFalsy();
+  });
+
+  it('does not DELETE a tariff that never had an OCPI id', async () => {
+    const scope = nock(PARTNER_ORIGIN).delete(/.*/).reply(200, {});
+
+    await broadcaster.broadcastTariffDeletion(tenant, {
+      id: dbTariffId,
+      ocpiTariffId: null,
+      tenant: { countryCode: 'FR', partyId: 'CPO' },
+    } as any);
+
+    expect(scope.isDone()).toBe(false);
+
+    // Control: the same call with an id does DELETE.
+    await broadcaster.broadcastTariffDeletion(tenant, {
+      id: dbTariffId,
+      ocpiTariffId: OCPI_TARIFF_ID,
+      tenant: { countryCode: 'FR', partyId: 'CPO' },
+    } as any);
+
+    expect(scope.isDone()).toBe(true);
+  });
+
+  it('encodes the OCPI id in the DELETE path', async () => {
+    let seenPath: string | undefined;
+    const scope = nock(PARTNER_ORIGIN)
+      .delete(/\/tariffs\/FR\/CPO\/.+/)
+      .reply(200, function (uri) {
+        seenPath = uri;
+        return { status_code: 1000, timestamp: '2026-01-01T10:00:01Z' };
+      });
+
+    await broadcaster.broadcastTariffDeletion(tenant, {
+      id: dbTariffId,
+      ocpiTariffId: 'FR*CPO*T/1',
+      tenant: { countryCode: 'FR', partyId: 'CPO' },
+    } as any);
+
+    expect(scope.isDone()).toBe(true);
+    // `*` is left as is (our ids are unchanged), `/` cannot split the path
+    expect(seenPath).toContain('/tariffs/FR/CPO/FR*CPO*T%2F1');
   });
 
   it('DELETEs using the OCPI id, not the internal DB id', async () => {
@@ -223,8 +285,9 @@ describe('TariffsBroadcaster — outbound OCPI request', () => {
         return { status_code: 1000, timestamp: '2026-01-01T10:00:01Z' };
       });
 
-    // Exactly what handleTariffDelete forwards: the trigger's to_jsonb(OLD) plus the
-    // merged tenant. `id` is the DB primary key.
+    // Exactly what handleTariffDelete forwards: the DELETE notification's fields (id,
+    // tenantId, tenantPartnerId, updatedAt, ocpiTariffId) plus the merged tenant. `id` is
+    // the DB primary key.
     await broadcaster.broadcastTariffDeletion(tenant, {
       id: dbTariffId,
       ocpiTariffId: OCPI_TARIFF_ID,

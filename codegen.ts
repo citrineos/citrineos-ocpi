@@ -84,6 +84,7 @@ export type Tariffs_Bool_Exp = {
   updatedAt?: InputMaybe<Timestamptz_Comparison_Exp>;
   Tenant?: InputMaybe<Tenants_Bool_Exp>;
   tenantPartnerId?: InputMaybe<Int_Comparison_Exp>;
+  ocpiTariffId?: InputMaybe<String_Comparison_Exp>;
 };
 export type Sessions_Bool_Exp = {
   countryCode?: InputMaybe<String_Comparison_Exp>;
