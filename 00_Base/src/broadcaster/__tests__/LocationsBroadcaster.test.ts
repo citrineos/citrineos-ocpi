@@ -147,6 +147,19 @@ describe('LocationsBroadcaster', () => {
       expect(callArg().partnerFilter).toBeUndefined();
     });
 
+    it('throws when the location id is empty', async () => {
+      await expect(
+        broadcaster.broadcastPatchEvseStatus(
+          tenant,
+          evseDto,
+          lastUpdated,
+          '',
+          'AVAILABLE' as any,
+        ),
+      ).rejects.toThrow('Location ID missing in EVSE data');
+      expect(mockLocationsClientApi.broadcastToClients).not.toHaveBeenCalled();
+    });
+
     it('swallows a broadcast failure and logs it', async () => {
       mockLocationsClientApi.broadcastToClients.mockRejectedValueOnce(
         new Error('partner 500'),

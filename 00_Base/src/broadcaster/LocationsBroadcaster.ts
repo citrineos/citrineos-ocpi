@@ -123,6 +123,7 @@ export class LocationsBroadcaster extends BaseBroadcaster {
     locationOcpiId: string,
     EvseStatus: EvseStatus,
   ): Promise<void> {
+    if (!locationOcpiId) throw new Error('Location ID missing in EVSE data');
     const path = `/${tenant.countryCode}/${tenant.partyId}/${locationOcpiId}/${UID_FORMAT(evseDto.stationId!, evseDto.evseTypeId!)}`;
     await this.broadcastEvse(
       tenant,
