@@ -114,7 +114,7 @@ export interface CdrEntity {
   };
   meterId?: string | null;
   currency: string;
-  tariffs: Array<{
+  tariffs?: Array<{
     id: string;
     currency: string;
     elements: Array<{
@@ -128,7 +128,7 @@ export interface CdrEntity {
     party_id: string;
     country_code: string;
     last_updated: string;
-  }>;
+  }> | null;
   chargingPeriods: Array<{
     start_date_time: Date;
     dimensions: Array<{ type: CdrDimensionType; volume: number }>;

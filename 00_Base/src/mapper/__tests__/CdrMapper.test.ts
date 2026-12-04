@@ -154,3 +154,63 @@ describe('CdrMapper.mapSessionToCDR', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+// A CDR sent without tariffs (TECH-2908: tariff with no OCPI id) is stored with tariffs null,
+// and GET /cdrs serves the stored CDRs through mapCdrReceiver.
+describe('CdrMapper.mapCdrReceiver', () => {
+  const logger = new Logger<ILogObj>({ type: 'hidden' });
+  const cdrMapper = new CdrMapper(
+    logger,
+    {} as LocationsService,
+    {} as OcpiGraphqlClient,
+    new SessionMapper(logger, {} as LocationsService, {} as OcpiGraphqlClient),
+  );
+  const entity = (tariffs: unknown) =>
+    ({
+      countryCode: 'FR',
+      partyId: 'ZET',
+      ocpiCdrId: 'FR*ZET*F000001',
+      startDateTime: new Date('2026-10-29T10:00:00.000Z'),
+      endDateTime: new Date('2026-10-29T11:00:00.000Z'),
+      cdrToken: {
+        country_code: 'FR',
+        party_id: 'EMS',
+        uid: 'TOKEN',
+        type: 'RFID',
+        contract_id: 'C1',
+      },
+      authMethod: 'WHITELIST',
+      cdrLocation: {
+        id: 'LOC-1',
+        coordinates: { latitude: '48.8', longitude: '2.3' },
+      },
+      currency: 'EUR',
+      tariffs,
+      chargingPeriods: [],
+      totalCost: { excl_vat: 1 },
+      totalEnergy: 2,
+      totalTime: 1,
+      lastUpdated: '2026-10-29T11:00:00.000Z',
+    }) as any;
+
+  it('maps a stored CDR with no tariffs instead of throwing', () => {
+    expect(cdrMapper.mapCdrReceiver(entity(null)).tariffs).toBeUndefined();
+  });
+
+  it('still maps the stored tariffs when there are some', () => {
+    const cdr = cdrMapper.mapCdrReceiver(
+      entity([
+        {
+          id: 'FR*ZET*T000012',
+          currency: 'EUR',
+          elements: [],
+          party_id: 'ZET',
+          country_code: 'FR',
+          last_updated: '2026-10-01T00:00:00.000Z',
+        },
+      ]),
+    );
+
+    expect(cdr.tariffs?.map((t) => t.id)).toEqual(['FR*ZET*T000012']);
+  });
+});

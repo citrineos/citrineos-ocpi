@@ -384,7 +384,8 @@ export class CdrMapper extends BaseTransactionMapper {
       meter_id: this.optional(entity.meterId),
       currency: entity.currency,
 
-      tariffs: entity.tariffs.map((t) => ({
+      // Stored as null when the CDR was sent without tariffs (tariff with no OCPI id)
+      tariffs: entity.tariffs?.map((t) => ({
         country_code: t.country_code,
         party_id: t.party_id,
         id: t.id,
